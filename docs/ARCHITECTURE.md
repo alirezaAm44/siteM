@@ -64,6 +64,8 @@ container, shared cookie domain config) is small on Compose.
 
 Exact versions are pinned in Phase 1 lockfiles; this table fixes *choices*, not patch versions.
 
+> **Phase 1 implementation note:** the DB row above was implemented as **Drizzle ORM** instead of Prisma — see ADR-0012 (Prisma engine binaries unreachable from the build environment; deviation flagged for client ratification at the Phase-1 gate). All other rows stand. Exact versions are pinned in `package-lock.json`.
+
 ## 4. Module map (API)
 
 ```

@@ -2,33 +2,51 @@
 
 ## Gate (do first)
 
-1. Client reviews `docs/PHASE_0_REPORT.md` (A–K) and this state of docs.
-2. Client answers or explicitly defers: **OQ-01** currency, **OQ-02** brand palette,
-   **OQ-05** MFA policy, **OQ-06** VPS/domain/backup — these shape Phase 1 directly.
-   OQ-03 (MT provider), OQ-04 (payment vendor), OQ-07 (phone rules), OQ-08 (mock
-   figures) may be deferred to their phases with the provisional assumptions recorded.
-3. Client gives explicit "approve Phase 0, proceed to Phase 1". **Until then: stop.**
+1. Client reviews `docs/PHASE_1_REPORT.md` (A–K).
+2. Client **ratifies or reverses ADR-0012** (Drizzle ORM instead of Prisma).
+3. Client runs (or asks us to schedule) the Docker follow-up on a Docker-capable
+   host: `cp .env.example .env` → set secrets →
+   `docker compose up --build` → `docker compose --profile tools run --rm migrate`
+   → `... seed` → open `http://localhost:8080` and `curl /api/health/ready`.
+   Any failure there is a Phase-1 defect to fix before Phase 2, not a Phase-2 task.
+4. Client answers/deferrs **OQ-05 MFA policy** (needed to design Phase 2 correctly)
+   and confirms OQ-01 currency default (IRR) or overrides it.
+5. Explicit approval: "approve Phase 1, proceed to Phase 2". **Until then: stop.**
 
-## Phase 1 — Infrastructure & Database (exact task list, not started)
+## Phase 2 — Authentication & Authorization (exact task list, not started)
 
-1. Confirm execution environment for Docker/PostgreSQL (see PROGRESS sandbox note):
-   client machine, CI, or upgraded sandbox. Record choice as an ADR addendum.
-2. Scaffold monorepo: `apps/web` (Next.js skeleton, `dir/lang` shell for fa), `apps/api`
-   (Fastify TS skeleton, strict TS, pino logging with redaction), `packages/shared`
-   (permission catalogue enums/types), root tooling (lint/format/typecheck scripts).
-3. `docker-compose.yml` (dev) — `db` postgres:16, `redis`:7, `api`, `web`, volumes
-   `pgdata/media-public/media-private`; healthchecks; non-root containers; `.env.example` aligned to real names (already drafted Phase 0).
-4. Prisma schema implementing DATABASE_SCHEMA.md §§2–9 *as far as platform tables*
-   (users/sessions/grants scaffolding, audit, settings, media) + full campaign/finance/CMS
-   tables **may** land here as schema-only if it avoids later churn — decision recorded
-   in the Phase 1 report; explicitly no business logic endpoints beyond health in Phase 1.
-5. First migrations run against a fresh PG; seed command (env-guarded super-admin bootstrap, locales).
-6. Config validation fail-fast tests; health/live+ready tests; DB-connectivity & FK-restrict integration tests; migration-from-empty test.
-7. `nginx` dev config snippet (in-repo, clearly dev-only) proving proxy + headers.
-8. Update docs (ARCHITECTURE versions pinned, TESTING results, PROGRESS, DEPLOYMENT dev section), build `MiandarKhedmat_Phase1.zip`, verify, phase report A–K, **stop for approval**.
+1. Identity services in `apps/api/src/identity/`:
+   - Argon2id password hashing/verification (params from `seed.ts`, rehash-on-login).
+   - Login endpoint with per-account + per-IP throttling (Redis counters, DB fallback),
+     generic errors, `login_attempts` writes, lockout/backoff policy test-covered.
+   - Server-side sessions: opaque token cookie (`HttpOnly; Secure` per env, `SameSite=Lax`),
+     hash stored in `sessions`, absolute+idle expiry, rotation on login/privilege change,
+     logout + admin-disable revocation; CSRF synchroniser token for state-changing calls.
+   - Password-reset flow: single-use hashed tokens (`password_resets`), short TTL;
+     delivery via admin-mediated reset until a mail provider is chosen (gap reported honestly).
+   - MFA TOTP: enrol/verify/disable + recovery codes, secret encrypted at rest;
+     enforcement per client's OQ-05 answer (default assumption recorded in SECURITY.md §3).
+2. Permission engine in `apps/api/src/permissions/`:
+   - Grant resolver + scope-`where` builder over `permission_grants` + catalogue
+     from `@miandar/shared`; super-admin bypass with audit marker; deny-by-default guards.
+   - `users` CRUD + grant replacement endpoint (actor may not grant beyond own rights;
+     last-super-admin protection), audit-logged.
+   - Session/auth guards wired into Fastify; 401 vs 403 vs 404-for-scoped-finance semantics.
+3. Minimal admin auth UI shell in `apps/web` (login page fa) **only as needed to test
+   real flows end-to-end** — full CMS/admin arrives Phase 5. No fake screens: every
+   button must call a real endpoint.
+4. Tests (all executed, reported verbatim): authN suite (hash verify, session lifecycle,
+   revocation, throttling, reset single-use, MFA), **PERMISSIONS.md E1–E10 boundary suite**
+   against PGlite (and native PG in Docker follow-up), IDOR probes on `:id` routes that
+   exist by then, privilege-escalation attempts (self-grant, tampered grant sets).
+5. Docs: API_DOCUMENTATION (auth/identity sections implemented), SECURITY (mail gap,
+   MFA policy as decided), PERMISSIONS (any clarifications), TESTING results,
+   PROGRESS/NEXT_STEPS. Build `MiandarKhedmat_Phase2.zip` (exclude node_modules/dist/.next,
+   include lockfile+migrations), verify integrity, A–K report, **stop for approval**.
 
-## Standing rules for every subsequent phase
+## Standing rules for every phase
 
 - Implement → permission/boundary tests → docs → verified ZIP → A–K report → **stop**.
 - New decision ⇒ ADR. Changed requirement ⇒ PROJECT_MASTER amendment + ADR note.
-- Never mark a UI-only feature done; never claim a test that didn't run.
+- Never mark a UI-only feature done; never claim a test that didn't run;
+  never commit secrets, real .env, or node_modules.

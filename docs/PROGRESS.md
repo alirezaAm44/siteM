@@ -4,53 +4,83 @@
 
 | Item | Value |
 |---|---|
-| Current phase | **Phase 0 — Requirements Analysis & Technical Architecture: COMPLETE, awaiting client approval** |
-| Next phase | Phase 1 — Infrastructure & Database (**not started**, gated on approval) |
-| Repository at start | Empty except `README.md` (`# siteM`), initial commit `a6dd203` on `main` |
-| Working branch this session | `arena/1380d768-sitem` |
-| Application code | **None — by design.** Phase 0 forbids implementation. |
-| Runnable? | No. Nothing to run until Phase 1. Do not deploy this. |
+| Current phase | **Phase 1 — Infrastructure & Database: COMPLETE, awaiting client approval** |
+| Approval for Phase 1 | Given by client ("OK start phase 1", 2026-12-24) on the Phase-0 provisional defaults (OQ-01 IRR storage; OQ-02/OQ-05/OQ-06 deferred with documented assumptions) |
+| Next phase | Phase 2 — Authentication & Authorization (**not started**, gated on Phase-1 approval) |
+| Working branch | `arena/1380d768-sitem` |
+| Runnable? | **Dev-skeleton runnable** via npm (web+api+tests) and **Docker files committed but not yet executed on a Docker host** — see PHASE_1_REPORT §E/H before claiming a Compose run |
 
-## Completed (Phase 0)
+## Completed — Phase 0 (approved)
 
-- Inspected repo (empty) and both supplied references: homepage mock (1024×1536 PNG)
-  and organisation logo (JPG) — archived under `assets/reference/` with provenance notes in DESIGN_SYSTEM.md; mock analysed section-by-section (§1 there) and reconciled with the brief's Phase-6 homepage structure.
-- Requirements numbered & traced: FR-A…E / NFR-1…8 (PROJECT_MASTER.md), acceptance criteria mapped to phases.
-- Stack proposed with rejected alternatives (ADR-0001…0011).
-- Database schema proposed in full: identity/permissions, campaigns/categories/series,
-  finance (donations/expenses/adjustments/documents/payment_attempts), CMS
-  (news/pages/slider/public-reports/settings), media, audit, i18n translation pattern.
-- Permission model specified to testable precision, incl. worked examples E1–E10.
-- Security architecture, API catalogue, design system, deployment & testing strategies written.
-- `.env.example` created (placeholders only — no secrets).
-- Phase 0 ZIP created & verified: `deliverables/MiandarKhedmat_Phase0.zip` (see PHASE_0_REPORT.md §E for the exact checks and results).
+Architecture package: 12 mandated docs + PHASE_0_REPORT, requirement numbering
+(FR/NFR), stack/schema/permission/security/design/deployment/testing strategies,
+11 ADRs, verified `MiandarKhedmat_Phase0.zip`. Reference mock+logo archived in
+`assets/reference/`.
 
-## Incomplete / not yet built (all future phases, not defects)
+## Completed — Phase 1 (this phase)
 
-Phases 1–8 in full: no code, migrations, containers, auth, UI, tests beyond doc/ZIP
-checks. Phase 0 report §F lists this explicitly so nothing is mistaken for done.
+- **Monorepo scaffold** (npm workspaces, Node ≥22, strict TS):
+  `apps/api` (Fastify 5), `apps/web` (Next.js 15 skeleton, RTL shell, honest
+  Phase-1 status page), `packages/shared` (locales + full permission catalogue
+  as the Phase-2 source of truth), root `package-lock.json`.
+- **Database**: complete Drizzle schema — 29 tables (identity/grants/sessions,
+  media public/private, categories/series/campaigns+translations, finance with
+  adjustments/documents/payment_attempts, CMS news/pages/slider/reports/settings,
+  audit) — and generated migration `apps/api/drizzle/0000_init.sql` (489 lines).
+  **Deviation:** Drizzle instead of Prisma — ADR-0012 (Prisma engines unreachable
+  from build sandbox); flagged for client ratification at this gate.
+- **Migration test on a real PostgreSQL engine**: PGlite applied the generated SQL
+  to an empty DB; 10 integration tests assert FK RESTRICT, unique slugs, money>0,
+  partial-unique transaction ids, grant partial-uniques + scope rule, and the
+  published-requires-approval check.
+- **Platform infra**: zod env config with fail-fast + no-secret-echo errors;
+  pino logging with credential/PII redaction; standard error envelope + handler;
+  `GET /health/live` & `/health/ready` (DB required, Redis optional, 503 with no
+  internal leakage); graceful SIGTERM/SIGINT shutdown; explicit `db:migrate` CLI;
+  env-guarded super-admin `db:seed` (Argon2id, idempotent, prod-refusal guard).
+- **Tests**: 26/26 Vitest pass (config 6, health 4, catalogue 3, migrations 10,
+  seed 3); strict typecheck green across all three packages; api `tsc` build +
+  web `next build` green; live smoke runs verified (api health, 503-without-PG,
+  web→api "connected"). Details: PHASE_1_REPORT §E, TESTING.md §5.
+- **Docker (written, not executed in sandbox)**: multi-stage non-root Dockerfiles
+  for api/web, dev `docker-compose.yml` (db/redis/api/web/nginx + migrate/seed
+  profiles, healthchecks, volumes), skeleton `docker-compose.prod.yml`,
+  `nginx/dev.conf`, `.dockerignore`. Dev compose YAML parse-checked.
 
-## Known issues & pending decisions
+## Incomplete / not yet built (future phases — not defects)
 
-- OQ-01…OQ-08 open (PROJECT_MASTER.md §10) — currency, brand palette conflict
-  (mock green/red vs logo teal/magenta), MT provider, payment vendor, MFA policy,
-  VPS/domain/backup retention, phone validation, mock figures assumed illustrative.
-- Sandbox runtime note: this session's sandbox has Node 22 but **no Docker and no
-  PostgreSQL**. Phase 1 must therefore either run testcontainers/Compose where
-  Docker is available (client machine/CI) or this environment must gain Docker —
-  flagged now so Phase 1 planning is honest about where integration tests execute.
-- No contradictions found *within* the brief except the brand-palette divergence
-  (OQ-02) and the currency-display ambiguity (OQ-01); both are documented with
-  provisional assumptions rather than silently picked.
+Everything from Phase 2 onward: login/sessions/MFA endpoints, permission
+*enforcement* (catalogue exists, resolver does not), campaign/finance/CMS
+business logic and admin UI, public site content pages, Playwright e2e.
+Schema tables for those domains exist already (Phase-1 decision, recorded in
+the Phase-1 report) but have no services/routes yet.
+
+## Known issues & pending items
+
+- **Docker unverified in sandbox** (no Docker/PostgreSQL server there): first
+  `docker compose up --build` + `migrate` profile run on a Docker-capable host
+  is an open Phase-1 follow-up, tracked in PHASE_1_REPORT §F/H and NEXT_STEPS.
+- **ADR-0012 ratification**: Drizzle-vs-Prisma decision needs explicit client
+  acceptance (or instruction to switch back) at this gate.
+- OQ-01…OQ-08 remain open with Phase-0 provisional defaults (currency IRR;
+  brand palette deferred to Phase 6; MFA policy needed by Phase 2; VPS/domain
+  by Phase 8; MT/payment vendors by their phases).
+- `campaigns.target_minor` has no DB default (drizzle-kit cannot serialise
+  bigint defaults — discovered during generation); Phase-3 services must
+  always supply it. Noted in schema comment.
+- PGlite is PostgreSQL-in-WASM used because no PG server exists in the sandbox;
+  migration SQL is engine-identical for PG16, but a native-PG16 run remains the
+  Compose follow-up above.
 
 ## Test status
 
-Phase 0 checks executed: (1) every doc linked from README exists & is non-empty;
-(2) ZIP integrity + extraction verified. Application tests: none (no code yet).
-Details: PHASE_0_REPORT.md §E, TESTING.md §5.
+Phase 1: **26/26 automated tests pass** + typecheck + both production builds +
+live smoke checks — all actually executed (see TESTING.md §5 for the per-suite
+table and the two NOT-EXECUTED items: Docker Compose run, Prisma anything).
 
 ## Continuity note for a future session/model
 
-Read in order: PROJECT_MASTER → DECISIONS → PROGRESS → NEXT_STEPS, then the
-phase-specific doc. The repo (docs + ADRs) is the source of truth; do not rebuild
-Phase 0 artefacts, do not start Phase 1 without recorded approval of Phase 0.
+Read: PROJECT_MASTER → DECISIONS (incl. ADR-0012) → PROGRESS → NEXT_STEPS →
+the phase report for the phase you'll touch. Schema sources of truth:
+`apps/api/src/db/schema/*` + `apps/api/drizzle/*_init.sql`. Do not restart
+Phase 0/1; do not start Phase 2 without recorded Phase-1 approval.

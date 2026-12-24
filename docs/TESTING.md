@@ -35,14 +35,16 @@ explicit dev-only seed flag and is labelled as such (and excluded from prod seed
 ## 4. Commands (to be wired in Phase 1; target shape)
 
 ```bash
-pnpm test            # unit
-pnpm test:integration
-pnpm test:e2e
-pnpm typecheck && pnpm lint
+npm test             # build shared, then Vitest unit + integration (PGlite) — 26 tests Phase 1
+npm run typecheck    # shared + api + web (strict)
+npm run build        # shared + api (tsc) + web (next build)
+npm run db:generate  # drizzle-kit: schema -> new SQL migration (apps/api)
+npm run db:migrate   # apply migrations to DATABASE_URL (explicit step)
+npm run db:seed      # env-guarded super-admin bootstrap (apps/api)
+docker compose up --build          # full dev stack — requires Docker (not run in Phase-1 sandbox)
 ```
 
-Exact commands are recorded here verbatim once Phase 1 lands them — Phase 0
-intentionally runs **no application tests** (there is no application).
+Commands above are the exact, executed Phase-1 commands (npm workspaces; pnpm not required). E2E (Playwright) arrives Phase 7.
 
 ## 5. Results log
 
@@ -51,7 +53,17 @@ intentionally runs **no application tests** (there is no application).
 | 0 | Documentation link/structure check (`docs/*.md` referenced from README exist; no empty files) | ✅ this phase | see PHASE_0_REPORT §E |
 | 0 | ZIP integrity (`unzip -t`, extract-to-temp, file count) | ✅ this phase | see PHASE_0_REPORT §E |
 | 0 | Application tests | ❌ N/A — no code by design (Phase 0 gate) | — |
-| 1+ | *(filled per phase with real output)* | | |
+| 1 | Config fail-fast (6 tests: defaults, missing vars named, secret non-echo, bool strictness) | ✅ | PASS — `test/config.test.ts` |
+| 1 | Health live/ready incl. DB-down 503 with no internal leakage + 404 envelope (4 tests) | ✅ | PASS — `test/health.test.ts` (Fastify inject) |
+| 1 | Permission-catalogue sanity (3 tests) | ✅ | PASS — `test/shared-catalogue.test.ts` |
+| 1 | Migration-from-empty on real PostgreSQL engine (PGlite): generated `0000_init.sql` applied, 29 tables present (1 test) | ✅ | PASS — `test/db/migrations.integration.test.ts` |
+| 1 | DB invariants (9 tests): FK RESTRICT with donations, unique slugs, amount>0 checks, partial-unique transaction_id, grant partial-uniques + scope rule, published-requires-approval check, translation PK/locale checks, adjustment self-FK, audit insert | ✅ | PASS — same file |
+| 1 | Seed core (3 tests): Argon2id super-admin creation + verify, idempotency, weak-password refusal | ✅ | PASS — `test/db/seed.integration.test.ts` |
+| 1 | `npm run typecheck` (shared+api+web, strict) | ✅ | PASS |
+| 1 | API build (tsc) + live server smoke: `/health/live` 200, `/health/ready` 503 without PG, 404 envelope, SIGTERM shutdown | ✅ | PASS (manual curl run, logged) |
+| 1 | Web production build (`next build`, dynamic `/`) + live web→API health check renders "connected" | ✅ | PASS (manual curl run, logged) |
+| 1 | `docker compose up --build` + image builds | ❌ NOT EXECUTED — no Docker in sandbox | Files written & YAML-parsed; **must be run on a Docker-capable host** (Phase-1 follow-up / Phase 8) |
+| 1 | `prisma generate/migrate` | ❌ NOT EXECUTED — Prisma engine download unreachable in sandbox (ADR-0012) | Superseded by Drizzle + PGlite evidence above | |
 
 ## 6. Definition of done (per feature)
 

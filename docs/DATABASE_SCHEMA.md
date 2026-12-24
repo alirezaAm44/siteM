@@ -1,8 +1,9 @@
 # DATABASE_SCHEMA — Miandar Khedmat (proposal, Phase 0)
 
-No database is created in Phase 0. This is the complete proposed schema that
-Phase 1 will implement with Prisma models + migrations, and Phases 2–6 will extend
-(only via new migrations). PostgreSQL 16. All primary keys: `uuid` (gen_random_uuid).
+Phase 0 proposal, **implemented in Phase 1** with Drizzle ORM models + SQL migrations
+(ADR-0012 explains the Prisma→Drizzle deviation). Schema sources:
+`apps/api/src/db/schema/*.ts`; generated migrations: `apps/api/drizzle/`
+(0000_init.sql, 29 tables). Phases 2–6 extend it only via new migrations. PostgreSQL 16. All primary keys: `uuid` (gen_random_uuid).
 All timestamps: `timestamptz`. Money: **`bigint` minor units + `char(3)` currency**
 (never float/numeric for money in application math; display formatting is separate).
 
@@ -119,7 +120,7 @@ grant. Written in the same DB transaction as the mutation it describes.
 
 ## 10. Conventions & migration strategy
 
-- Prisma schema is the code-first source; every change = new migration, reviewed in git. No auto-migrate on boot in production.
+- The Drizzle schema (`apps/api/src/db/schema/*`) is the code-first source; every change = new `drizzle-kit generate` migration, reviewed in git. No auto-migrate on boot in production (explicit `db:migrate` step / Compose `migrate` profile).
 - Seeds (Phase 1+): super-admin bootstrap via env-guarded command (never a committed password), locales, initial categories as *data* only when the client supplies them.
 - Enums are text + CHECK constraints (portable, migration-friendly) rather than pg enums.
 - Every table: `created_at/updated_at`; every content/finance row: creator references where applicable.

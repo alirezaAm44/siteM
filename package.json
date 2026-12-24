@@ -1,0 +1,20 @@
+{
+  "name": "miandar-khedmat",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Miandar Khedmat charity management platform (monorepo)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @miandar/shared && npm run build -w @miandar/api && npm run build -w @miandar/web",
+    "build:shared": "npm run build -w @miandar/shared",
+    "typecheck": "npm run build:shared && npm run typecheck -w @miandar/api && npm run typecheck -w @miandar/web",
+    "test": "npm run build:shared && npm run test -w @miandar/api",
+    "dev:stack": "docker compose up --build"
+  }
+}

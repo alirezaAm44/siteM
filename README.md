@@ -4,10 +4,14 @@ Comprehensive charity management & public donation platform: a public multilingu
 website (fa/ar/en) plus an internal administration/CMS system with granular,
 campaign-scoped permissions and traceable financial management.
 
-> **Current status — Phase 0 complete, awaiting approval.**
-> Phase 0 is *Requirements Analysis and Technical Architecture*. No application
-> code has been written yet, by design. Do not treat this repository as runnable software yet.
-> See [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/PHASE_0_REPORT.md`](docs/PHASE_0_REPORT.md).
+> **Current status — Phase 1 complete, awaiting approval.**
+> Phase 1 (infrastructure & database) is implemented: npm-workspaces monorepo
+> (`apps/api` Fastify, `apps/web` Next.js skeleton, `packages/shared`), full
+> 29-table database schema + migration, health endpoints, env-guarded seed,
+> Docker Compose files, and 26 passing automated tests. Auth, campaigns,
+> finance flows and the real UI arrive in Phases 2–6 — the web page is an
+> honest Phase-1 status skeleton, not the final site.
+> See [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/PHASE_1_REPORT.md`](docs/PHASE_1_REPORT.md).
 
 ## Documentation index
 
@@ -26,6 +30,7 @@ campaign-scoped permissions and traceable financial management.
 | [docs/PROGRESS.md](docs/PROGRESS.md) | Completed work, current phase, known issues |
 | [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) | Exact next tasks (Phase 1), gated on approval |
 | [docs/PHASE_0_REPORT.md](docs/PHASE_0_REPORT.md) | Structured Phase 0 completion report (A–K) |
+| [docs/PHASE_1_REPORT.md](docs/PHASE_1_REPORT.md) | Structured Phase 1 completion report (A–K) |
 
 ## Reference assets
 
@@ -34,20 +39,42 @@ campaign-scoped permissions and traceable financial management.
 
 These are design references provided by the client, not production assets.
 
-## Phase 0 deliverable
+## Deliverables (per phase, verified ZIPs in `deliverables/`)
 
-`deliverables/MiandarKhedmat_Phase0.zip` — complete Phase 0 package (docs, reference
-assets, `.env.example`). Verified with `unzip -t` before delivery; see PHASE_0_REPORT.md §E.
+- `MiandarKhedmat_Phase0.zip` — architecture/docs package (Phase 0).
+- `MiandarKhedmat_Phase1.zip` — complete Phase 1 project (source, lockfile,
+  migrations, Docker files, docs; excludes `node_modules`/build outputs).
+  Verified by integrity test + extraction before delivery; see PHASE_1_REPORT.md §E.
 
-## Proposed stack (pending approval — see DECISIONS.md)
+## Stack (see DECISIONS.md — incl. ADR-0012 Drizzle deviation, pending ratification)
 
-Next.js (public site + admin UI) · Fastify API · PostgreSQL 16 + Prisma · Redis ·
-Docker Compose + Nginx on a VPS. Full rationale and rejected alternatives in
-ARCHITECTURE.md / DECISIONS.md. Phase 1 implements the skeleton; nothing is
-claimed runnable until Phase 1 tests pass.
+Next.js 15 web · Fastify 5 API · PostgreSQL 16 + Drizzle ORM · Redis (optional
+acceleration) · Docker Compose + Nginx. TypeScript strict throughout.
+
+## Run it (Phase 1)
+
+Local without Docker (tests use an embedded PostgreSQL/WASM engine):
+
+```bash
+npm install
+npm test            # 26 tests: config, health, catalogue, migrations, seed
+npm run typecheck
+npm run build       # shared + api + web production builds
+```
+
+Full dev stack with Docker (requires Docker — **not yet executed in the
+Phase-1 sandbox**, see PHASE_1_REPORT §E):
+
+```bash
+cp .env.example .env   # edit every CHANGE_ME secret
+docker compose up --build
+docker compose --profile tools run --rm migrate
+docker compose --profile tools run --rm seed   # needs SEED_* in .env
+open http://localhost:8080
+```
 
 ## Development gate
 
-Phases are executed sequentially. **Phase 1 starts only after explicit approval
-of Phase 0**, including answers to the open questions listed in
-PROJECT_MASTER.md §10 and PHASE_0_REPORT.md §K.
+Phases are executed sequentially. **Phase 2 starts only after explicit approval
+of Phase 1**, including ratification of ADR-0012 and answers to the open
+questions listed in PROJECT_MASTER.md §10 and PHASE_1_REPORT.md §K.

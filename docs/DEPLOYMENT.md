@@ -1,8 +1,17 @@
 # DEPLOYMENT — Miandar Khedmat
 
-Phase 0 defines the *strategy*; Phase 1 implements and validates Compose locally,
-Phase 8 hardens and documents the production runbook with a real restore drill.
-Nothing here is runnable yet — that statement stays until Phase 1 tests pass.
+Phase 0 defined the *strategy*. **Phase 1 implemented** `docker-compose.yml` (dev),
+`docker-compose.prod.yml` (skeleton overrides), multi-stage `apps/api/Dockerfile` +
+`apps/web/Dockerfile` (non-root), and `nginx/dev.conf`. Phase 8 hardens production and
+runs the restore drill on the target VPS.
+
+**Honest validation status (Phase 1):** Docker is unavailable in the Phase-1 build
+sandbox, so `docker compose up` / image builds were **not executed there**. What WAS
+verified: compose YAML parses (dev file, standard YAML parser; prod file uses the
+Compose `!override` tag), both apps build and run directly under Node 22, migration
+SQL executes on a real PostgreSQL engine (PGlite/WASM) in integration tests, and the
+web→API health path works end-to-end. First `docker compose up --build` must be run on
+a Docker-capable machine as the Phase-1 follow-up check (see PHASE_1_REPORT §E/H).
 
 ## 1. Target topology (single VPS, Docker Compose)
 

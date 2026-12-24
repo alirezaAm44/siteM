@@ -1,0 +1,126 @@
+# Miandar Khedmat — development stack (Phase 1).
+# Usage:
+#   cp .env.example .env   # then edit secrets
+#   docker compose up --build
+#   docker compose --profile tools run --rm migrate   # apply migrations (explicit step)
+#   docker compose --profile tools run --rm seed      # bootstrap super-admin (env-guarded)
+#   open http://localhost:8080
+#
+# Production differences live in docker-compose.prod.yml and are hardened
+# and drill-tested in Phase 8 (docs/DEPLOYMENT.md). This file alone is NOT
+# the production deployment.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-miandar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_dotenv}
+      POSTGRES_DB: ${POSTGRES_DB:-miandar}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432" # localhost-only in dev
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-miandar} -d ${POSTGRES_DB:-miandar}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379" # localhost-only in dev
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-miandar}:${POSTGRES_PASSWORD:-change_me_in_dotenv}@db:5432/${POSTGRES_DB:-miandar}
+      REDIS_URL: redis://redis:6379
+      MEDIA_ROOT_PUBLIC: /data/media-public
+      MEDIA_ROOT_PRIVATE: /data/media-private
+    volumes:
+      - media-public:/data/media-public
+      - media-private:/data/media-private
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # One-off explicit migration step (never run automatically on api boot).
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    profiles: ["tools"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-miandar}:${POSTGRES_PASSWORD:-change_me_in_dotenv}@db:5432/${POSTGRES_DB:-miandar}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "apps/api/dist/db/migrate.js"]
+
+  # One-off env-guarded super-admin bootstrap (refuses prod unless ALLOW_PROD_SEED=true).
+  seed:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    profiles: ["tools"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-miandar}:${POSTGRES_PASSWORD:-change_me_in_dotenv}@db:5432/${POSTGRES_DB:-miandar}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "apps/api/dist/db/seed-cli.js"]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${NGINX_PORT:-8080}:80"
+    volumes:
+      - ./nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  media-public:
+  media-private:
