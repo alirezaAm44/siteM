@@ -176,6 +176,7 @@ async function publicCampaignSummary(
     seriesId: c.seriesId,
     locationText: c.locationText,
     featuredMediaPath: featuredPath,
+    featuredMediaId: c.featuredMediaId,
     targetMinor: String(c.targetMinor),
     currency: c.currency,
     collectedMinor: String(collected),
@@ -615,6 +616,20 @@ export function registerCampaignRoutes(app: FastifyInstance, deps: CampaignRoute
   );
 
   /* ------------------------------ Public API ---------------------------- */
+  app.get("/api/v1/public/stats", async () => {
+    const visible = await db.select().from(campaigns)
+      .where(inArray(campaigns.status, [...PUBLIC_VISIBLE_STATUSES]));
+    let collected = 0n;
+    for (const c of visible) collected += await campaignCollectedMinor(db, c.id);
+    const [rep] = await db.select({ n: sql<number>`count(*)::int` }).from(publicReports)
+      .where(eq(publicReports.status, "published"));
+    return {
+      campaignsCount: visible.length,
+      collectedMinor: String(collected),
+      reportsCount: Number(rep?.n ?? 0),
+    };
+  });
+
   app.get("/api/v1/public/categories", async (request) => {
     const locale = parseLocale((request.query as { locale?: string }).locale);
     const cats = await db.select().from(campaignCategories)
@@ -638,7 +653,7 @@ export function registerCampaignRoutes(app: FastifyInstance, deps: CampaignRoute
   });
 
   app.get("/api/v1/public/campaigns", async (request) => {
-    const q = request.query as { locale?: string; category?: string; page?: string; limit?: string };
+    const q = request.query as { locale?: string; category?: string; page?: string; limit?: string; q?: string };
     const locale = parseLocale(q.locale);
     const page = Math.max(1, Number(q.page ?? "1") || 1);
     const limit = Math.min(100, Math.max(1, Number(q.limit ?? "20") || 20));
@@ -647,6 +662,14 @@ export function registerCampaignRoutes(app: FastifyInstance, deps: CampaignRoute
       const [cat] = await db.select({ id: campaignCategories.id }).from(campaignCategories).where(eq(campaignCategories.slug, q.category)).limit(1);
       if (!cat) return { items: [], page, limit, total: 0 };
       cond = and(cond, eq(campaigns.categoryId, cat.id)) as typeof cond;
+    }
+    if (q.q) {
+      const term = `%${q.q}%`;
+      cond = and(cond, sql`exists (
+        select 1 from campaign_translations ct
+        where ct.campaign_id = ${campaigns.id}
+          and (ct.title ilike ${term} or ct.summary ilike ${term})
+      )`) as typeof cond;
     }
     const rows = await db.select().from(campaigns).where(cond)
       .orderBy(asc(campaigns.sortOrder), desc(campaigns.createdAt))
@@ -668,7 +691,7 @@ export function registerCampaignRoutes(app: FastifyInstance, deps: CampaignRoute
     const tr = await translatedTitle(db, row.id, locale);
     const galleryRows = await db.select({
       id: campaignMedia.id, kind: campaignMedia.kind, sortOrder: campaignMedia.sortOrder,
-      path: mediaAssets.relativePath,
+      mediaId: campaignMedia.mediaId, path: mediaAssets.relativePath,
     }).from(campaignMedia)
       .innerJoin(mediaAssets, eq(campaignMedia.mediaId, mediaAssets.id))
       .where(eq(campaignMedia.campaignId, row.id)).orderBy(asc(campaignMedia.sortOrder));
