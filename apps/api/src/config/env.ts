@@ -45,6 +45,9 @@ const envSchema = z.object({
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
+  // Machine translation (Phase 3 interface; provider chosen later — OQ-03).
+  MT_PROVIDER: z.string().optional(),
+  MT_API_KEY: z.string().optional(),
   // Seed-only (src/db/seed-cli.ts); deliberately not required for normal boot.
   SEED_SUPER_ADMIN_EMAIL: z.string().email().optional(),
   SEED_SUPER_ADMIN_PASSWORD: z.string().optional(),

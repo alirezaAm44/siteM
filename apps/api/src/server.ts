@@ -10,6 +10,8 @@ import { registerAuthRoutes } from "./identity/auth.routes.js";
 import type { PasswordResetMailer } from "./identity/auth.service.js";
 import { registerUserRoutes } from "./identity/users.routes.js";
 import { registerDashboardRoutes } from "./admin/dashboard.routes.js";
+import { registerCampaignRoutes } from "./campaigns/campaigns.routes.js";
+import { UnconfiguredTranslator, type MachineTranslator } from "./i18n/translator.js";
 import { attachAuth } from "./identity/guards.js";
 import { LoginThrottle } from "./identity/throttle.js";
 
@@ -29,6 +31,7 @@ export interface BuildAppOptions {
   db?: Database;
   throttle?: LoginThrottle;
   mailer?: PasswordResetMailer;
+  translator?: MachineTranslator;
 }
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
@@ -80,6 +83,12 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     });
     registerUserRoutes(app, { db: options.db, config });
     registerDashboardRoutes(app, { db: options.db, config });
+    registerCampaignRoutes(app, {
+      db: options.db,
+      config,
+      // R1: no MT provider is wired (OQ-03). Swap this one line when chosen.
+      translator: options.translator ?? new UnconfiguredTranslator(),
+    });
   }
   return app;
 }
