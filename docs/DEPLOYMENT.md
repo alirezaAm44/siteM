@@ -1,0 +1,84 @@
+# DEPLOYMENT — Miandar Khedmat
+
+Phase 0 defines the *strategy*; Phase 1 implements and validates Compose locally,
+Phase 8 hardens and documents the production runbook with a real restore drill.
+Nothing here is runnable yet — that statement stays until Phase 1 tests pass.
+
+## 1. Target topology (single VPS, Docker Compose)
+
+| Service | Image/source | Exposure | Notes |
+|---|---|---|---|
+| `nginx` | `nginx:stable-alpine` (pinned) | 80/443 host | TLS, reverse proxy `/`→web, `/api/`→api, `/media-public/`→volume (read-only), security headers, gzip/brotli, rate-limit zones |
+| `web` | built from `apps/web` (multi-stage) | internal 3000 | Next.js standalone output, non-root user |
+| `api` | built from `apps/api` | internal 4000 | Fastify; also serves authorised private-document downloads; only container mounting `media-private` read-write |
+| `db` | `postgres:16-alpine` (pinned) | internal 5432 only | Named volume `pgdata`; no host port publish in prod |
+| `redis` | `redis:7-alpine` | internal 6379 only | `--appendonly yes`; disposable (rate limits/cache) |
+
+Volumes: `pgdata`, `media-public`, `media-private`, `certbot-conf`/`letsencrypt` (if Certbot on host), backup staging dir on host (not in a container).
+
+## 2. Host requirements (provisional — OQ-06)
+
+Ubuntu 24.04 LTS (or Debian 12), Docker Engine + Compose v2, ≥2 vCPU / 4 GB RAM
+(PS: PDF/exports spike; 2 vCPU/8 GB recommended if export volume is expected),
+≥40 GB disk (media grows; monitor), domain with A/AAAA → host, ports 80/443 open.
+Swap recommended on minimum spec. No assumption of managed services.
+
+## 3. Configuration
+
+All config via host `.env` (never committed; `.env.example` is the template):
+`NODE_ENV, DATABASE_URL, REDIS_URL, SESSION_SECRET` (signing/hashing pepper),
+`COOKIE_*`, `MEDIA_ROOT_PUBLIC/PRIVATE`, `PUBLIC_BASE_URL`, `LOG_LEVEL`,
+`TRUST_PROXY` (behind Nginx), mail settings for reset (Phase 2 decision),
+`PAYMENTS_ENABLED=false` (R1), `MT_PROVIDER` (unset ⇒ auto-translate disabled).
+Boot validates and fails fast on missing/invalid values (names only in errors).
+
+## 4. Lifecycle
+
+```bash
+docker compose build
+docker compose run --rm api npx prisma migrate deploy   # explicit, reviewed step
+docker compose up -d
+docker compose exec nginx nginx -t && curl -fsS localhost/health/ready   # via proxy in prod: https://<domain>/health/ready (allow-listed path only)
+```
+
+TLS: Certbot (webroot or standalone during first issuance — exact validated in
+Phase 8) with auto-renew timer + `nginx -s reload` hook; HTTP→HTTPS redirect;
+HSTS after TLS verified. Alternative (Caddy) considered and rejected in favour of
+the brief's Nginx requirement.
+
+## 5. Backup & restore (to be drill-tested Phase 8)
+
+- Nightly `pg_dump -Fc` (custom format) + tar of `media-public`/`media-private`
+  volumes (financial documents included), gzip/encrypt (age/gpg with a key kept
+  *off* the VPS), retain 14 daily + 4 weekly proposed — client confirms (OQ-06).
+- Off-site copy: pull to a second machine/object storage; a backup that lives only
+  on the VPS does not protect against VPS loss.
+- **Restore drill (mandatory in Phase 8, documented with timings):** fresh host →
+  Compose up → restore `pg_restore` → restore volumes → `migrate deploy` (no-op if
+  schema current) → smoke tests (health, login, one public page, one finance doc download with a scoped test user).
+- DB upgrade path: `pg_upgrade`/dump-restore runbook noted; never in-place major jumps untested.
+
+## 6. Updates & rollback
+
+Pull/rebuild → backup first → `migrate deploy` → rolling recreate (`docker compose up -d`)
+→ health + smoke checks. Rollback = previous images + pre-deploy backup restore if a
+migration has run (migrations are forward-only; a *data* rollback restores the dump —
+hence the pre-deploy backup is not optional). App-code rollback without schema change
+is just redeploying the previous image tag (images tagged by git SHA).
+
+## 7. Operations notes
+
+Logs: `docker compose logs` → host logrotate/container `logging` limits (size+files)
+to prevent disk fill; pino JSON from api. Monitoring R1: health endpoints + external
+uptime check on the domain; documented upgrade path (Prometheus/Grafana or a hosted
+checker) if the client wants it. Disk/memory alerts at 80% recommended (manual checklist
+in Phase 8 runbook). Secrets rotation: DB password & session secret rotation procedure
+documented Phase 8 (dual-secret window not needed for session secret — rotation logs
+users out, acceptable and documented).
+
+## 8. Environments
+
+`development` — `docker-compose.yml` on a laptop (ports published, seed command available).
+`production` — same images via `docker-compose.prod.yml` overrides (no published db/redis
+ports, restart policies, resource limits to be tuned Phase 8). Staging = prod override on
+a subdomain when the client provides a second host — never a separate codebase.
