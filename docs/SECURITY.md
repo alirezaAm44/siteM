@@ -99,3 +99,28 @@ unauthenticated-endpoint scans, upload-abuse cases, header checks, dependency
 audit. Manual review checklist per phase report. **Not performed:** external
 penetration test, formal SOC/ISO audit — both recommended pre-launch, neither
 claimed. Residual risks are listed in each phase report §G, never minimised.
+
+
+## 11. Phase 8 addendum (2026-12-24)
+
+- **Implemented:** API baseline response headers (nosniff, no-referrer,
+  `no-store` on admin/auth/payment surfaces) verified by tests; web baseline
+  headers via Next config (nosniff, referrer-policy, frame protection,
+  permissions-policy) verified live; production nginx with TLS/HSTS/CSP and
+  edge rate limits (`nginx/prod.conf`); hardened prod Compose (no db/redis
+  ports, read-only filesystems, cap-drop, resource/log limits); dangerous-
+  pattern scan clean (no `eval`/`child_process`/`new Function` in app code;
+  `dangerouslySetInnerHTML` confined to API-sanitised CMS bodies).
+- **Dependency audit (npm audit, 2026-12-24):** 12 advisories remain after
+  patching the one runtime-relevant high (drizzle-orm SQL-identifier escaping,
+  fixed in 0.45.4; schema generation verified drift-free). Residuals :
+  vitest/tinypool criticals and esbuild/drizzle-kit moderates are dev-only
+  tooling absent from runtime images; exceljs/unzipper high affects XLSX
+  *reading* paths — this app only generates workbooks; postcss (via Next) is
+  build-time CSS processing of first-party stylesheets. Upgrade path tracked:
+  vitest 4, exceljs successor/unzipper fix, Next with patched postcss — none
+  block R1 given the exposure analysis, all recorded here rather than hidden.
+- **Still required on the target host:** first-boot smoke (§9 runbook),
+  certificate issuance, backup/restore drill with timings, and an external
+  penetration test before public launch (recommended, not performed, never
+  claimed).

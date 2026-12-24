@@ -37,6 +37,14 @@ describe("health endpoints (Phase 1 platform)", () => {
     await app.close();
   });
 
+  it("Phase 8: responses carry baseline security headers", async () => {
+    const app = buildApp({ logger: false, pingDb: okPing });
+    const res = await app.inject({ method: "GET", url: "/health/live" });
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    await app.close();
+  });
+
   it("unknown routes use the standard error envelope", async () => {
     const app = buildApp({ logger: false, pingDb: okPing });
     const res = await app.inject({ method: "GET", url: "/no-such-route" });

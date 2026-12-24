@@ -4,14 +4,16 @@ Comprehensive charity management & public donation platform: a public multilingu
 website (fa/ar/en) plus an internal administration/CMS system with granular,
 campaign-scoped permissions and traceable financial management.
 
-> **Current status — Phase 1 complete, awaiting approval.**
-> Phase 1 (infrastructure & database) is implemented: npm-workspaces monorepo
-> (`apps/api` Fastify, `apps/web` Next.js skeleton, `packages/shared`), full
-> 29-table database schema + migration, health endpoints, env-guarded seed,
-> Docker Compose files, and 26 passing automated tests. Auth, campaigns,
-> finance flows and the real UI arrive in Phases 2–6 — the web page is an
-> honest Phase-1 status skeleton, not the final site.
-> See [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/PHASE_1_REPORT.md`](docs/PHASE_1_REPORT.md).
+> **Current status — Phases 0–8 complete (2026-12-24).**
+> Full platform implemented and test-verified: authentication/MFA + granular
+> permissions, campaigns, traceable finance (pending online pledges, manual
+> donations, maker-checker expenses, adjustments, scoped exports), CMS
+> (news/pages/slider/reports/settings/media), and the public fa/ar/en website.
+> **100 automated tests pass**; strict typecheck and both production builds are
+> green. Docker/PostgreSQL-native execution on the target host remains the
+> Phase-8 first-boot verification (see `docs/DEPLOYMENT.md` §9) — the sandbox
+> has no Docker, so it is documented, never claimed.
+> See [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/PHASE_8_REPORT.md`](docs/PHASE_8_REPORT.md).
 
 ## Documentation index
 
@@ -28,9 +30,16 @@ campaign-scoped permissions and traceable financial management.
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy, suites per phase, permission-boundary tests |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture Decision Records (ADR-0001 …) |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | Completed work, current phase, known issues |
-| [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) | Exact next tasks (Phase 1), gated on approval |
+| [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) | Remaining work: Phase-8 host verification & handoff |
 | [docs/PHASE_0_REPORT.md](docs/PHASE_0_REPORT.md) | Structured Phase 0 completion report (A–K) |
 | [docs/PHASE_1_REPORT.md](docs/PHASE_1_REPORT.md) | Structured Phase 1 completion report (A–K) |
+| [docs/PHASE_2_REPORT.md](docs/PHASE_2_REPORT.md) | Phase 2 report (A–K) — authentication & permissions |
+| [docs/PHASE_3_REPORT.md](docs/PHASE_3_REPORT.md) | Phase 3 report (A–K) — campaigns |
+| [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md) | Phase 4 report (A–K) — finance |
+| [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md) | Phase 5 report (A–K) — CMS |
+| [docs/PHASE_6_REPORT.md](docs/PHASE_6_REPORT.md) | Phase 6 report (A–K) — public website |
+| [docs/PHASE_7_REPORT.md](docs/PHASE_7_REPORT.md) | Phase 7 report (A–K) — integration & QA |
+| [docs/PHASE_8_REPORT.md](docs/PHASE_8_REPORT.md) | Phase 8 report (A–K) — security hardening & deployment |
 
 ## Reference assets
 
@@ -45,19 +54,22 @@ These are design references provided by the client, not production assets.
 - `MiandarKhedmat_Phase1.zip` — complete Phase 1 project (source, lockfile,
   migrations, Docker files, docs; excludes `node_modules`/build outputs).
   Verified by integrity test + extraction before delivery; see PHASE_1_REPORT.md §E.
+- `MiandarKhedmat_Phase2.zip` … `MiandarKhedmat_Phase8.zip` — complete project
+  at each phase gate (same hygiene: no secrets, no `node_modules`, no `.env`),
+  each verified extractable with its hash recorded in the phase report.
 
 ## Stack (see DECISIONS.md — incl. ADR-0012 Drizzle deviation, pending ratification)
 
 Next.js 15 web · Fastify 5 API · PostgreSQL 16 + Drizzle ORM · Redis (optional
 acceleration) · Docker Compose + Nginx. TypeScript strict throughout.
 
-## Run it (Phase 1)
+## Run it
 
 Local without Docker (tests use an embedded PostgreSQL/WASM engine):
 
 ```bash
 npm install
-npm test            # 26 tests: config, health, catalogue, migrations, seed
+npm test            # 100 tests: config, health, catalogue, migrations, seed, auth, permissions, campaigns, finance, CMS, public site, e2e journey
 npm run typecheck
 npm run build       # shared + api + web production builds
 ```

@@ -11,6 +11,26 @@ const apiInternalUrl = (
 ).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  // Phase 8 baseline headers (apply even when the standalone server is
+  // exposed directly). Content-Security-Policy is enforced by the
+  // production nginx (nginx/prod.conf) so it can be tuned per deployment
+  // without rebuilding; HSTS likewise only exists behind TLS there.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+    ];
+  },
   // Browser calls same-origin /api/*; Next proxies server-side to the API
   // container (API_INTERNAL_URL). No localhost URLs ever reach the browser.
   async rewrites() {

@@ -65,6 +65,27 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
 
   registerErrorHandler(app);
 
+  // Phase 8: baseline response hardening for every API response.
+  // (Public *media* streaming sets its own long-lived cache headers and
+  // private document downloads set no-store explicitly; both are
+  // preserved because existing headers are never overwritten.)
+  app.addHook("onSend", async (request, reply) => {
+    if (!reply.hasHeader("x-content-type-options")) {
+      reply.header("x-content-type-options", "nosniff");
+    }
+    if (!reply.hasHeader("referrer-policy")) {
+      reply.header("referrer-policy", "no-referrer");
+    }
+    const url = request.url;
+    const sensitive =
+      url.startsWith("/api/v1/admin") ||
+      url.startsWith("/api/v1/auth") ||
+      url.startsWith("/api/v1/payments");
+    if (sensitive && !reply.hasHeader("cache-control")) {
+      reply.header("cache-control", "no-store");
+    }
+  });
+
   const pingDb =
     options.pingDb ??
     (async (): Promise<void> => {

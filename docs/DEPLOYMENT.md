@@ -110,3 +110,44 @@ users out, acceptable and documented).
 `production` — same images via `docker-compose.prod.yml` overrides (no published db/redis
 ports, restart policies, resource limits to be tuned Phase 8). Staging = prod override on
 a subdomain when the client provides a second host — never a separate codebase.
+
+
+## 9. Production runbook (Phase 8)
+
+**First-boot verification on the target host (mandatory, in order):**
+
+1. Prerequisites: Docker Engine + Compose v2.24+ on the VPS; DNS for the site
+   pointing at the host; ≥2 GB RAM free for builds.
+2. `cp .env.example .env` — set `POSTGRES_PASSWORD` (URL-safe: letters/digits
+   and `-`/`_` only, since Compose interpolates it into `DATABASE_URL`),
+   `SESSION_SECRET` (≥32 random chars), `PUBLIC_BASE_URL=https://<domain>`,
+   `COOKIE_SECURE=true` (also forced by the prod override).
+3. TLS certificates into `./nginx/certs/` (`fullchain.pem`, `privkey.pem`),
+   e.g. `certbot certonly --standalone` (stop nginx first) or your provider's
+   files; never commit them.
+4. `docker compose -f docker-compose.yml -f docker-compose.prod.yml config`
+   — review the merged result (no db/redis ports; prod nginx; limits applied).
+5. `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`
+   then `--profile tools run --rm migrate`, then `--profile tools run --rm seed`
+   with `SEED_SUPER_ADMIN_*` set (remove from `.env` afterwards).
+6. Smoke: `curl -I https://<domain>/` (HSTS/CSP present, 200 after redirect),
+   `/health/ready` via `docker compose exec api wget -qO- localhost:4000/health/ready`
+   (or from inside the network), admin login + MFA enrol, one public campaign,
+   one finance document upload/download as a scoped user.
+7. Backup drill with timings: `./scripts/backup.sh` → move artifacts off-host →
+   `./scripts/restore.sh` into a scratch database → verify row counts → record
+   timings here. First-boot image issues (native modules) are fixed forward,
+   never by weakening the config silently.
+
+**Hardening now in `docker-compose.prod.yml` + `nginx/prod.conf`:** no published
+db/redis ports; `NODE_ENV=production`, `COOKIE_SECURE=true`; read-only root
+filesystems with bounded `/tmp` tmpfs (validate at first boot — drop `read_only`
+per-service if the smoke fails and record why); `cap_drop: ALL`;
+`no-new-privileges`; CPU/memory limits; log rotation (10m×3); nginx TLS 1.2/1.3,
+HSTS, CSP, edge rate limits (auth 10r/m burst 5; API 120r/m burst 40), 10 MB body
+cap matching the API upload limit.
+
+**Not executed in the build sandbox** (must be done at step 4–7 above):
+`docker compose config/up`, image builds, certbot issuance, real
+backup/restore round-trip. This sandbox has no Docker/PostgreSQL; claiming
+otherwise would be fabrication.
