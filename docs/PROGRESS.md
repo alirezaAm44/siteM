@@ -4,9 +4,9 @@
 
 | Item | Value |
 |---|---|
-| Current phase | **Phase 1 — Infrastructure & Database: COMPLETE, awaiting client approval** |
-| Approval for Phase 1 | Given by client ("OK start phase 1", 2026-12-24) on the Phase-0 provisional defaults (OQ-01 IRR storage; OQ-02/OQ-05/OQ-06 deferred with documented assumptions) |
-| Next phase | Phase 2 — Authentication & Authorization (**not started**, gated on Phase-1 approval) |
+| Current phase | **Phase 7 — Integration & QA: COMPLETE (test-gated)** |
+| Approval model | Client instruction (2026-12-24): proceed Phases 2→8 sequentially, testing each phase before advancing (supersedes per-phase approval gates) |
+| Next phase | Phase 8 — Security Hardening & Deployment (final phase) |
 | Working branch | `arena/1380d768-sitem` |
 | Runnable? | **Dev-skeleton runnable** via npm (web+api+tests) and **Docker files committed but not yet executed on a Docker host** — see PHASE_1_REPORT §E/H before claiming a Compose run |
 
@@ -84,3 +84,29 @@ Read: PROJECT_MASTER → DECISIONS (incl. ADR-0012) → PROGRESS → NEXT_STEPS 
 the phase report for the phase you'll touch. Schema sources of truth:
 `apps/api/src/db/schema/*` + `apps/api/drizzle/*_init.sql`. Do not restart
 Phase 0/1; do not start Phase 2 without recorded Phase-1 approval.
+
+
+## Completed — Phases 2–7 (condensed; full detail in docs/PHASE_<n>_REPORT.md)
+
+- **Phase 2 — AuthN/AuthZ (47/47 tests):** Argon2id, throttled login, revocable
+  sessions, CSRF, TOTP MFA + recovery codes, password reset, granular
+  resource×action×scope grant engine with cannot-grant-beyond-own, scoped dashboard.
+- **Phase 3 — Campaigns (60/60):** categories/series/campaigns CRUD + translations
+  (manual locks, MT interface), media linking, public APIs with confirmed-only totals.
+- **Phase 4 — Finance (79/79):** public pending donations (idempotent), manual
+  donations, payment-provider interface + idempotent callbacks, maker-checker
+  expenses, adjustments/reversals, financial file, private documents, scoped
+  CSV/XLSX/PDF exports, aggregates, saved filters. Migration 0002.
+- **Phase 5 — CMS (90/90):** news/pages lifecycle + scheduled-publishing promoter,
+  slider, public-report maker-checker, settings, contact messages, audit viewer,
+  media library with variant streaming. Migration 0003 (31 tables). TipTap admin.
+- **Phase 6 — Public site (93/93 + live smoke):** fa/ar/en routing with per-locale
+  dir/lang, homepage slider/ticker/stats/category rows, campaign search/detail,
+  honest donation widget, news/reports/pages/contact. Mock-faithful design tokens.
+- **Phase 7 — Integration & QA (99/99):** cross-module journey test, backup/restore
+  scripts + drill procedure, config-coherence audit, structural a11y/responsive
+  checks, sandbox perf sanity. Docker/PostgreSQL-native/browser verification
+  remains explicitly pending for Phase 8 (no such tooling in the sandbox).
+
+Standing non-blocking client items: ADR-0012 ratification (Q1), OQ-05 MFA policy
+(Q3), OQ-01 IRR default confirmation (Q4), OQ-02 brand palette (Q2, Phase 6 note).

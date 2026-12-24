@@ -67,6 +67,25 @@ the brief's Nginx requirement.
   schema current) → smoke tests (health, login, one public page, one finance doc download with a scoped test user).
 - DB upgrade path: `pg_upgrade`/dump-restore runbook noted; never in-place major jumps untested.
 
+### Phase 7 tooling (scripts + drill procedure)
+
+- `scripts/backup.sh` — `pg_dump -Fc` + media-volume tarball + manifest with
+  sha256; refuses to run without `DATABASE_URL`/`pg_dump`; `--dry-run` prints
+  the plan. Honours `BACKUP_DIR`, `MEDIA_PUBLIC_DIR`, `MEDIA_PRIVATE_DIR`.
+- `scripts/restore.sh` — restore into an explicit `RESTORE_TARGET_URL` only,
+  gated by `CONFIRM_RESTORE=miandar`; `--clean` additionally needs
+  `RESTORE_CLEAN=1`; `--dry-run` prints the plan. Media tarballs are extracted
+  into the volumes manually (paths recorded in the manifest).
+- **Drill procedure (run on a Docker-capable host in Phase 8):** fresh host →
+  `docker compose up -d db redis` → migrate → `pg_restore` dump into the DB →
+  extract media tarball into volumes → `docker compose up -d` → smoke:
+  `/health/ready`, admin login, one public campaign page, one finance document
+  download as a scoped test user, plus row-count spot checks vs. the manifest.
+- **Sandbox status:** scripts are syntax-checked and guard/dry-run tested in
+  the Phase-7 sandbox; a real `pg_dump`/`pg_restore` round-trip has NOT been
+  executed (no PostgreSQL tooling in the sandbox) and remains a Phase-8
+  host-verification item together with the first `docker compose up`.
+
 ## 6. Updates & rollback
 
 Pull/rebuild → backup first → `migrate deploy` → rolling recreate (`docker compose up -d`)

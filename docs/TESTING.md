@@ -65,6 +65,14 @@ Commands above are the exact, executed Phase-1 commands (npm workspaces; pnpm no
 | 1 | `docker compose up --build` + image builds | ❌ NOT EXECUTED — no Docker in sandbox | Files written & YAML-parsed; **must be run on a Docker-capable host** (Phase-1 follow-up / Phase 8) |
 | 1 | `prisma generate/migrate` | ❌ NOT EXECUTED — Prisma engine download unreachable in sandbox (ADR-0012) | Superseded by Drizzle + PGlite evidence above | |
 
+| 2 | Auth + permissions integration (21 tests): generic-401 parity, HttpOnly cookie, logout revoke, CSRF, throttle 429, MFA enrol/challenge/TOTP+recovery, reset single-use, disable-revokes-session, audit redaction; engine matrix E10, cannot-grant-beyond-own, dashboard scoping E2 | ✅ | PASS — `test/auth/*.integration.test.ts`; full suite then 47/47 |
+| 3 | Campaigns integration (13 tests): category/series/campaign CRUD, scope isolation E1/E2/E10, publish gating 403, public draft-404 + confirmed-only totals, locale fallback, manual-lock vs machine translation, XSS sanitisation | ✅ | PASS — `test/campaigns/campaigns.integration.test.ts`; suite 60/60 |
+| 4 | Finance integration (19 tests): public pending + idempotency, manual donations + masking, adjustments/reversals, expense maker-checker E6, financial-file balance, private documents E4/E5, CSV/XLSX/PDF exports, aggregates, payment-callback idempotency | ✅ | PASS — `test/finance/finance.integration.test.ts`; suite 79/79 |
+| 5 | CMS integration (11 tests): media variants/privacy, news lifecycle + scheduler promotion, translation staleness vs locks, slider gating, report maker-checker + publish gates, settings public subset, contact CSRF/rate-limit, audit scoping | ✅ | PASS — `test/cms/cms.integration.test.ts`; suite 90/90 |
+| 6 | Public-site API (3 tests): `q` search (drafts excluded), `featuredMediaId`/gallery `mediaId`, public stats; + live web smoke (locale routing fa/ar/en, dir/lang, localized digits/dates, donate widget, search, localized 404) | ✅ | PASS — `test/public/public-site.integration.test.ts`; suite 93/93; smoke logged in PHASE_6_REPORT §E |
+| 7 | End-to-end journey (6 tests): public pledge→pending→verified callback→totals, manual+adjustment, expense maker-checker→balance, news→slider, report approve→publish→public, contact→admin, audit trail; backup/restore script guard + dry-run checks; config audit (env/compose/Dockerfile/nginx coherence); structural a11y/responsive greps; sandbox perf sanity (PGlite inject medians 4–8ms — not production numbers) | ✅ | PASS — `test/e2e/journey.integration.test.ts`; suite 99/99; details PHASE_7_REPORT §E |
+| 7 | Real `pg_dump`/`pg_restore` round-trip; browser-rendered a11y audit (axe/Lighthouse); Docker Compose run | ❌ NOT EXECUTED — no PostgreSQL/Docker/browser in sandbox | Phase-8 host verification (see NEXT_STEPS) |
+
 ## 6. Definition of done (per feature)
 
 Backend behaviour + permission tests + (for public features) locale/RTL checks +
