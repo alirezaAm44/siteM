@@ -57,6 +57,7 @@ export const sessions = pgTable(
     userAgent: text("user_agent"),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -135,4 +136,25 @@ export const loginAttempts = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("login_attempts_email_created_idx").on(t.email, t.createdAt)],
+);
+
+/**
+ * MFA recovery codes (Phase 2): only SHA-256 hashes stored, single-use.
+ * Plaintext codes are shown to the user exactly once at enrolment.
+ */
+export const mfaRecoveryCodes = pgTable(
+  "mfa_recovery_codes",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("mfa_recovery_codes_hash_unique").on(t.codeHash),
+    index("mfa_recovery_codes_user_idx").on(t.userId),
+  ],
 );

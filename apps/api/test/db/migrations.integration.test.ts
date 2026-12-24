@@ -53,14 +53,14 @@ async function insertCampaign(categoryId: string, slug = "c-1"): Promise<string>
 }
 
 describe("migrations apply cleanly to an empty database", () => {
-  it("creates all 29 application tables", async () => {
+  it("creates all 30 application tables (29 Phase-1 + mfa_recovery_codes Phase-2)", async () => {
     const rows = await db.execute(sql`
       select table_name from information_schema.tables
       where table_schema = 'public' order by table_name`);
     const names = rowsOf<{ table_name: string }>(rows).map((r) => r.table_name);
-    expect(names).toHaveLength(29);
+    expect(names).toHaveLength(30);
     for (const expected of [
-      "users", "sessions", "password_resets", "permission_grants", "login_attempts",
+      "users", "sessions", "password_resets", "permission_grants", "login_attempts", "mfa_recovery_codes",
       "media_assets", "media_variants",
       "campaign_categories", "category_translations", "campaign_series",
       "series_translations", "campaigns", "campaign_translations", "campaign_media",

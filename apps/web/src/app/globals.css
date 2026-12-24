@@ -80,3 +80,24 @@ code {
   border-radius: 6px;
   font-size: 0.9em;
 }
+
+/* --- Admin (Phase 2 minimal shell; full CMS styling Phase 5) --- */
+.admin-shell { max-inline-size: 1100px; margin-inline: auto; padding: 32px 20px 64px; }
+.admin-card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:24px; box-shadow:0 8px 24px rgb(6 64 43 / 6%); margin-block-start:20px; }
+.login-wrap { max-inline-size:420px; margin:64px auto; padding:0 16px; }
+.field { display:flex; flex-direction:column; gap:6px; margin-block-end:14px; }
+.field label { font-weight:700; font-size:.9rem; }
+.field input, .field select, .field textarea { padding:10px 12px; border:1px solid var(--line); border-radius:10px; font:inherit; background:#fff; }
+.btn { display:inline-flex; align-items:center; gap:8px; background:var(--accent); color:#fff; border:0; border-radius:999px; padding:10px 22px; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
+.btn.secondary { background:var(--brand); }
+.btn.ghost { background:transparent; color:var(--brand-dark); border:1px solid var(--line); }
+.btn:disabled { opacity:.55; cursor:not-allowed; }
+.error-box { background:#fdecec; color:#8a1220; border:1px solid #f5c2c7; border-radius:10px; padding:10px 14px; margin-block-end:14px; }
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
+.stat { background:var(--mint); border-radius:14px; padding:16px; }
+.stat .num { font-size:1.6rem; font-weight:800; color:var(--brand-dark); display:block; }
+.stat .lbl { color:var(--muted); font-size:.85rem; }
+table.data { inline-size:100%; border-collapse:collapse; font-size:.9rem; }
+table.data th, table.data td { padding:8px 10px; border-block-end:1px solid var(--line); text-align:start; }
+.row-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.small { font-size:.85rem; color:var(--muted); }

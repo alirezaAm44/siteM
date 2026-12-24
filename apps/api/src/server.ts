@@ -1,9 +1,17 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import cookie from "@fastify/cookie";
 import { loadConfig, type AppConfig } from "./config/env.js";
 import { createDb } from "./db/client.js";
 import { createRedisPing } from "./db/redis.js";
 import { registerHealthRoutes } from "./health/routes.js";
 import { registerErrorHandler } from "./lib/errors.js";
+import type { Database } from "./db/client.js";
+import { registerAuthRoutes } from "./identity/auth.routes.js";
+import type { PasswordResetMailer } from "./identity/auth.service.js";
+import { registerUserRoutes } from "./identity/users.routes.js";
+import { registerDashboardRoutes } from "./admin/dashboard.routes.js";
+import { attachAuth } from "./identity/guards.js";
+import { LoginThrottle } from "./identity/throttle.js";
 
 /**
  * API server factory (Phase 1: platform foundation only — health + errors).
@@ -17,6 +25,10 @@ export interface BuildAppOptions {
   pingDb?: () => Promise<void>;
   pingRedis?: (() => Promise<void>) | undefined;
   logger?: boolean | object;
+  /** When provided, auth/user/dashboard routes are registered (Phase 2). */
+  db?: Database;
+  throttle?: LoginThrottle;
+  mailer?: PasswordResetMailer;
 }
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
@@ -49,6 +61,26 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     });
 
   registerHealthRoutes(app, { pingDb, pingRedis: options.pingRedis });
+
+  if (options.db) {
+    const config = options.config ?? loadConfig();
+    void app.register(cookie);
+    attachAuth(app as never, { db: options.db, config });
+    const mailer: PasswordResetMailer =
+      options.mailer ??
+      (async (email) => {
+        // No mail provider configured yet (SECURITY.md): never log the token.
+        app.log.warn({ email }, "password-reset requested; mailer not configured");
+      });
+    registerAuthRoutes(app, {
+      db: options.db,
+      config,
+      throttle: options.throttle ?? new LoginThrottle(),
+      mailer,
+    });
+    registerUserRoutes(app, { db: options.db, config });
+    registerDashboardRoutes(app, { db: options.db, config });
+  }
   return app;
 }
 
@@ -59,6 +91,8 @@ async function start(): Promise<void> {
     config,
     pingDb: handle.pingDb,
     pingRedis: createRedisPing(config.REDIS_URL),
+    db: handle.db,
+    throttle: new LoginThrottle(),
   });
 
   const shutdown = async (signal: string): Promise<void> => {

@@ -6,7 +6,19 @@ const rootDir = path.dirname(
   path.dirname(fileURLToPath(import.meta.url)),
 );
 
+const apiInternalUrl = (
+  process.env.API_INTERNAL_URL ?? "http://127.0.0.1:4000"
+).replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
+  // Browser calls same-origin /api/*; Next proxies server-side to the API
+  // container (API_INTERNAL_URL). No localhost URLs ever reach the browser.
+  async rewrites() {
+    return [
+      { source: "/api/:path*", destination: `${apiInternalUrl}/api/:path*` },
+      { source: "/health/:path*", destination: `${apiInternalUrl}/health/:path*` },
+    ];
+  },
   // Monorepo: standalone output traces from the repo root so the
   // @miandar/shared workspace package is included in the image.
   output: "standalone",
