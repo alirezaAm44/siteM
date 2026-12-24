@@ -9,6 +9,9 @@ import { LoginThrottle } from "../src/identity/throttle.js";
 import type { Database } from "../src/db/client.js";
 import * as schema from "../src/db/schema/index.js";
 import { eq } from "drizzle-orm";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { hashPassword } from "../src/identity/passwords.js";
 
 export const MIGRATIONS_FOLDER = fileURLToPath(
@@ -45,9 +48,15 @@ export async function makeTestApp(): Promise<TestApp> {
   await migrate(rawDb, { migrationsFolder: MIGRATIONS_FOLDER });
   const db = rawDb as unknown as Database;
   const capturedResets: Array<{ email: string; token: string }> = [];
+  const mediaBase = mkdtempSync(path.join(tmpdir(), "miandar-test-media-"));
+  const config: AppConfig = {
+    ...testConfig(),
+    MEDIA_ROOT_PUBLIC: path.join(mediaBase, "public"),
+    MEDIA_ROOT_PRIVATE: path.join(mediaBase, "private"),
+  };
   const app = buildApp({
     logger: false,
-    config: testConfig(),
+    config,
     db,
     pingDb: async () => undefined,
     throttle: new LoginThrottle(),

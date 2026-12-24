@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import cookie from "@fastify/cookie";
+import multipart from "@fastify/multipart";
 import { loadConfig, type AppConfig } from "./config/env.js";
 import { createDb } from "./db/client.js";
 import { createRedisPing } from "./db/redis.js";
@@ -12,6 +13,9 @@ import { registerUserRoutes } from "./identity/users.routes.js";
 import { registerDashboardRoutes } from "./admin/dashboard.routes.js";
 import { registerCampaignRoutes } from "./campaigns/campaigns.routes.js";
 import { UnconfiguredTranslator, type MachineTranslator } from "./i18n/translator.js";
+import { registerFinanceRoutes } from "./finance/finance.routes.js";
+import { UnconfiguredPaymentProvider, type PaymentProvider } from "./finance/payments.js";
+import { MAX_UPLOAD_BYTES } from "./media/media.service.js";
 import { attachAuth } from "./identity/guards.js";
 import { LoginThrottle } from "./identity/throttle.js";
 
@@ -32,6 +36,7 @@ export interface BuildAppOptions {
   throttle?: LoginThrottle;
   mailer?: PasswordResetMailer;
   translator?: MachineTranslator;
+  provider?: PaymentProvider;
 }
 
 export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
@@ -83,6 +88,18 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     });
     registerUserRoutes(app, { db: options.db, config });
     registerDashboardRoutes(app, { db: options.db, config });
+    void app.register(multipart, {
+      limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+    });
+    registerFinanceRoutes(app, {
+      db: options.db,
+      config,
+      mediaRoots: {
+        publicRoot: config.MEDIA_ROOT_PUBLIC,
+        privateRoot: config.MEDIA_ROOT_PRIVATE,
+      },
+      provider: options.provider ?? new UnconfiguredPaymentProvider(),
+    });
     registerCampaignRoutes(app, {
       db: options.db,
       config,

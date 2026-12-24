@@ -66,10 +66,19 @@ export const donations = pgTable(
       onDelete: "set null",
     }),
     notes: text("notes"),
+    // Settlement tracking (FR-C6 filter): online-pending starts unsettled;
+    // evidence-based manual entries start settled; future provider
+    // reconciliation flips online rows when funds settle.
+    settlementStatus: text("settlement_status").notNull().default("unsettled"),
+    settledAt: timestamp("settled_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    check(
+      "donations_settlement_status_check",
+      sql`${t.settlementStatus} IN ('unsettled','settled')`,
+    ),
     check("donations_amount_positive", sql`${t.amountMinor} > 0`),
     check(
       "donations_type_check",
@@ -128,6 +137,7 @@ export const expenses = pgTable(
       onDelete: "set null",
     }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
+    approvalNote: text("approval_note"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

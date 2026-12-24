@@ -15,6 +15,13 @@
       "when": 1798149394326,
       "tag": "0001_phase2_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798149707899,
+      "tag": "0002_phase4_finance",
+      "breakpoints": true
     }
   ]
 }
