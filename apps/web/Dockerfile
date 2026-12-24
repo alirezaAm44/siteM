@@ -8,6 +8,11 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
+# IMPORTANT: rewrites() destinations are baked into the build output
+# (routes-manifest), so the API origin must be present AT BUILD TIME.
+# In Compose the web service is reachable as http://api:4000.
+ARG API_INTERNAL_URL=http://api:4000
+ENV API_INTERNAL_URL=$API_INTERNAL_URL
 
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/package.json

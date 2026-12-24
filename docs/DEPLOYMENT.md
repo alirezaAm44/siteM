@@ -134,7 +134,13 @@ a subdomain when the client provides a second host — never a separate codebase
    `/health/ready` via `docker compose exec api wget -qO- localhost:4000/health/ready`
    (or from inside the network), admin login + MFA enrol, one public campaign,
    one finance document upload/download as a scoped user.
-7. Backup drill with timings: `./scripts/backup.sh` → move artifacts off-host →
+7. **Web rewrites are build-time:** `next.config.ts` rewrites bake
+   `API_INTERNAL_URL` into the build output, so the web image MUST be built
+   with `API_INTERNAL_URL=http://api:4000` (the Dockerfile does this via ARG).
+   Rebuilding the web image elsewhere without it silently points `/api/*`
+   proxying at the wrong host — verify after build with
+   `curl localhost:3000/api/v1/public/campaigns` inside the web container network.
+8. Backup drill with timings: `./scripts/backup.sh` → move artifacts off-host →
    `./scripts/restore.sh` into a scratch database → verify row counts → record
    timings here. First-boot image issues (native modules) are fixed forward,
    never by weakening the config silently.
