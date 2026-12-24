@@ -17,6 +17,7 @@ const LINKS: Array<{ href: string; label: string }> = [
   { href: "/admin/media", label: "کتابخانه رسانه" },
   { href: "/admin/users", label: "کاربران و مجوزها" },
   { href: "/admin/settings", label: "تنظیمات" },
+  { href: "/admin/audit", label: "گزارش حسابرسی" },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

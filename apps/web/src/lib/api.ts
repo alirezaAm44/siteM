@@ -33,15 +33,21 @@ interface ApiOptions {
   body?: unknown;
   /** Set false for pre-session endpoints (login, password reset…). */
   csrf?: boolean;
+  /** Pass an already-built FormData body without JSON encoding (uploads). */
+  rawFormData?: boolean;
 }
 
 export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> {
   const method = (options.method ?? "GET").toUpperCase();
   const headers: Record<string, string> = {};
-  let bodyStr: string | undefined;
+  let bodyStr: string | FormData | undefined;
   if (options.body !== undefined) {
-    headers["Content-Type"] = "application/json";
-    bodyStr = JSON.stringify(options.body);
+    if (options.rawFormData && typeof FormData !== "undefined" && options.body instanceof FormData) {
+      bodyStr = options.body; // browser sets multipart boundary itself
+    } else {
+      headers["Content-Type"] = "application/json";
+      bodyStr = JSON.stringify(options.body);
+    }
   }
   if (method !== "GET" && options.csrf !== false) {
     const token = await ensureCsrfToken();

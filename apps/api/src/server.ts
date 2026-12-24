@@ -16,6 +16,9 @@ import { UnconfiguredTranslator, type MachineTranslator } from "./i18n/translato
 import { registerFinanceRoutes } from "./finance/finance.routes.js";
 import { UnconfiguredPaymentProvider, type PaymentProvider } from "./finance/payments.js";
 import { MAX_UPLOAD_BYTES } from "./media/media.service.js";
+import { registerMediaRoutes } from "./media/media.routes.js";
+import { registerCmsRoutes } from "./cms/cms.routes.js";
+import { startScheduler } from "./lib/scheduler.js";
 import { attachAuth } from "./identity/guards.js";
 import { LoginThrottle } from "./identity/throttle.js";
 
@@ -100,6 +103,15 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
       },
       provider: options.provider ?? new UnconfiguredPaymentProvider(),
     });
+    registerMediaRoutes(app, {
+      db: options.db,
+      config,
+      mediaRoots: {
+        publicRoot: config.MEDIA_ROOT_PUBLIC,
+        privateRoot: config.MEDIA_ROOT_PRIVATE,
+      },
+    });
+    registerCmsRoutes(app, { db: options.db, config });
     registerCampaignRoutes(app, {
       db: options.db,
       config,
@@ -129,6 +141,11 @@ async function start(): Promise<void> {
   };
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
   process.on("SIGINT", () => void shutdown("SIGINT"));
+
+  const stopScheduler = startScheduler(handle.db, (msg, meta) => {
+    app.log.info(meta ?? {}, msg);
+  });
+  app.addHook("onClose", async () => stopScheduler());
 
   await app.listen({ port: config.PORT_API, host: "0.0.0.0" });
   app.log.info(

@@ -108,3 +108,17 @@ table.data th, table.data td { padding:8px 10px; border-block-end:1px solid var(
 .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
 .badge { display:inline-block; background:var(--mint); color:var(--brand-dark); border-radius:999px; padding:1px 10px; font-size:.8rem; font-weight:700; }
 .badge.red { background:#fdecec; color:#8a1220; }
+
+/* TipTap editor (Phase 5) */
+.tiptap-toolbar { display:flex; flex-wrap:wrap; gap:6px; margin-block-end:8px; }
+.tiptap-toolbar button { padding:4px 10px; border:1px solid var(--border,#d8d8d8); border-radius:6px; background:#fff; cursor:pointer; font-size:13px; }
+.tiptap-toolbar button.is-active { background: var(--green,#1b7a43); color:#fff; }
+.tiptap-editor { min-height:160px; border:1px solid var(--border,#d8d8d8); border-radius:8px; padding:10px 12px; background:#fff; }
+.tiptap-editor:focus { outline:2px solid var(--green,#1b7a43); }
+.tiptap-editor table { border-collapse:collapse; width:100%; }
+.tiptap-editor td,.tiptap-editor th { border:1px solid #ccc; padding:4px 8px; }
+.tiptap-editor img { max-width:100%; height:auto; }
+.media-thumb { width:72px; height:52px; object-fit:cover; border-radius:6px; }
+
+.ok-box { background:#e8f5ee; border:1px solid #9fd3b4; color:#14532d; border-radius:8px; padding:10px 14px; margin-block-end:12px; }
+.row-selected { background:#eef6f1; }

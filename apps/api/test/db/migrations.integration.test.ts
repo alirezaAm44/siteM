@@ -58,7 +58,7 @@ describe("migrations apply cleanly to an empty database", () => {
       select table_name from information_schema.tables
       where table_schema = 'public' order by table_name`);
     const names = rowsOf<{ table_name: string }>(rows).map((r) => r.table_name);
-    expect(names).toHaveLength(30);
+    expect(names).toHaveLength(31);
     for (const expected of [
       "users", "sessions", "password_resets", "permission_grants", "login_attempts", "mfa_recovery_codes",
       "media_assets", "media_variants",
@@ -68,7 +68,7 @@ describe("migrations apply cleanly to an empty database", () => {
       "payment_attempts", "saved_filters",
       "news_articles", "news_translations", "pages", "page_translations",
       "slider_items", "public_reports", "report_translations", "settings",
-      "audit_logs",
+      "audit_logs", "contact_messages",
     ]) {
       expect(names).toContain(expected);
     }

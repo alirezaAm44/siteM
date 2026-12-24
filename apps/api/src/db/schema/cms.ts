@@ -250,3 +250,22 @@ export const settings = pgTable(
   },
   () => [],
 );
+
+/** Contact-form messages (Phase 5): public submissions, admin-read. */
+export const contactMessages = pgTable(
+  "contact_messages",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    contact: text("contact").notNull(),
+    subject: text("subject"),
+    message: text("message").notNull(),
+    status: text("status").notNull().default("new"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("contact_messages_status_check", sql`${t.status} IN ('new','read','archived')`),
+    index("contact_messages_status_created_idx").on(t.status, t.createdAt),
+  ],
+);
