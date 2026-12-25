@@ -94,3 +94,37 @@ Honest limits: demo imagery in screenshots is generated placeholder art
 (real deployments use uploaded campaign photography); Docker/PostgreSQL
 host verification remains the Phase-8 first-boot step in
 `docs/DEPLOYMENT.md` §9.
+
+## Addendum (2026-12-25, second pass) — client-supplied HTML/CSS design
+
+The client then supplied a complete static HTML/CSS homepage and asked for
+the site to be rebuilt to match it exactly. The public homepage was rebuilt
+again from that specification (same API data, same components):
+
+- 1240px container; palette `#0a5c36 / #053b21 / #22a853 / #dc1f36`,
+  body background `#f8faf9`; sticky header with soft shadow; top bar with
+  slogan + text language switcher (English with globe icon, active locale
+  in primary green).
+- Hero 460px, gradient `90deg rgba(10,62,33,.92)→.72→rgba(0,0,0,.2)`,
+  content block pushed by `margin-right:auto` (h2 900-weight, h3 subtitle
+  `#e2f5ea`, outlined pill button), physical edge arrows; ≤900px hero is
+  390px with a vertical gradient and centred text.
+- News ticker on `#dbe6c9` with red pill badge, bordered centred headline
+  and details link; stacks vertically at ≤900px.
+- Section titles are icon + heading only (no divider lines in this design).
+- Campaigns: five-column grid — featured category card first (mint,
+  dark-outline button), then campaign cards (150px media, light-green
+  badge, centred body, two-sided progress meta, red pill button); at
+  ≤1100px the grid becomes a horizontal scroll-snap row including the
+  featured card, with round dots.
+- Reports: three-column grid, 190px media, 20px body padding; one column
+  at ≤900px. Footer per the same CSS (60px wave with red swoosh,
+  border-bottom separator, plain social icons).
+- Mobile drawer is now the fixed 260px inline-start side drawer from the
+  supplied CSS (full height, link separators, backdrop/Escape/link close).
+
+Verified again against the running app: zero horizontal overflow at
+320/360/375/390/414/430/768/1024/1100/1280/1440/1920 (fa; en/ar spot-checked
+at 390/1440 with `dir` correct), menu open/close interactions exercised,
+strict typecheck clean, 100/100 tests pass, production web build passes.
+Screenshots in `snapshot/` were regenerated from this build.

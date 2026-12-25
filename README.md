@@ -16,9 +16,10 @@ campaign-scoped permissions and traceable financial management.
 > See [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/PHASE_8_REPORT.md`](docs/PHASE_8_REPORT.md).
 >
 > **UI refinement (2026-12-25):** the public homepage was rebuilt for fidelity
-> to the approved reference (stats strip removed, category rows with mint
-> intro panels, mobile hamburger + horizontal campaign carousels, exact
-> footer wave). See [`docs/UI_REFINEMENT_REPORT.md`](docs/UI_REFINEMENT_REPORT.md)
+> to the approved reference — and then rebuilt once more to the client's
+> own supplied HTML/CSS design (1240px container, sticky header, olive
+> ticker, five-column campaign grid with featured card, fixed side
+> drawer). See [`docs/UI_REFINEMENT_REPORT.md`](docs/UI_REFINEMENT_REPORT.md)
 > and the captures in `snapshot/`.
 
 ## Documentation index

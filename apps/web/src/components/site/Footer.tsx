@@ -7,8 +7,8 @@ import { settingText, type PublicSettings } from "../../lib/server-api";
 function SocialIcon({ name }: { name: string }) {
   const common = {
     viewBox: "0 0 24 24",
-    width: 21,
-    height: 21,
+    width: 22,
+    height: 22,
     "aria-hidden": true as const,
     fill: "currentColor",
   };
@@ -70,9 +70,9 @@ function socialLinks(settings: PublicSettings | null): Array<{ name: string; hre
 }
 
 /**
- * Footer per the approved reference: two-tone wave (red swoosh over deep
- * green), quick links at the start, slogan with heart in the center,
- * social icons at the end, separator line, privacy + copyright row.
+ * Footer per the supplied design: two-tone wave (red swoosh over deep
+ * green), quick links, slogan with heart, social icons, separator,
+ * security badge + copyright row.
  */
 export default function Footer({
   locale,
@@ -87,59 +87,60 @@ export default function Footer({
 
   return (
     <footer className="site-footer">
-      <svg className="footer-wave" viewBox="0 0 1440 72" preserveAspectRatio="none" aria-hidden="true">
-        <path
-          d="M0,30 C240,62 480,8 720,28 C960,48 1200,14 1440,36"
-          fill="none"
-          stroke="var(--accent)"
-          strokeWidth="3.5"
-        />
-        <path
-          d="M0,44 C240,70 480,20 720,38 C960,56 1200,26 1440,48 L1440,72 L0,72 Z"
-          fill="var(--brand-dark)"
-        />
-      </svg>
+      <div className="footer-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 70" preserveAspectRatio="none">
+          <path
+            d="M0,28 C240,60 480,6 720,26 C960,46 1200,12 1440,34"
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth="3.5"
+          />
+          <path
+            d="M0,42 C240,66 480,18 720,36 C960,54 1200,24 1440,46 L1440,70 L0,70 Z"
+            fill="var(--brand-dark)"
+          />
+        </svg>
+      </div>
       <div className="footer-inner">
-        <div className="footer-row-main">
-          <nav className="footer-links" aria-label={t.footerQuickLinks}>
-            <Link href={`/${locale}/pages/about-us`}>{t.navAbout}</Link>
-            <span aria-hidden="true">|</span>
-            <Link href={`/${locale}/campaigns`}>{t.navCampaigns}</Link>
-            <span aria-hidden="true">|</span>
-            <Link href={`/${locale}/news`}>{t.navNews}</Link>
-            <span aria-hidden="true">|</span>
-            <Link href={`/${locale}/contact`}>{t.navContact}</Link>
-          </nav>
-          <p className="footer-slogan">
-            {t.footerSlogan}
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" className="footer-heart">
-              <path
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                d="M12 20.5S4 15.5 4 9.8C4 6.9 6.2 5 8.6 5c1.5 0 2.7.8 3.4 1.9C12.7 5.8 13.9 5 15.4 5 17.8 5 20 6.9 20 9.8c0 5.7-8 10.7-8 10.7z"
-              />
-            </svg>
-          </p>
-          <div className="footer-socials">
-            {socials.map((s) => (
-              <a key={s.name} href={s.href} target="_blank" rel="noreferrer" aria-label={s.name} className="social-btn">
-                <SocialIcon name={s.name} />
-              </a>
-            ))}
+        <div className="container">
+          <div className="footer-top">
+            <nav className="footer-links" aria-label={t.footerQuickLinks}>
+              <Link href={`/${locale}/pages/about-us`}>{t.navAbout}</Link>
+              <Link href={`/${locale}/campaigns`}>{t.navCampaigns}</Link>
+              <Link href={`/${locale}/news`}>{t.navNews}</Link>
+              <Link href={`/${locale}/contact`}>{t.navContact}</Link>
+            </nav>
+            <p className="footer-slogan">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" className="footer-heart">
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  d="M12 20.5S4 15.5 4 9.8C4 6.9 6.2 5 8.6 5c1.5 0 2.7.8 3.4 1.9C12.7 5.8 13.9 5 15.4 5 17.8 5 20 6.9 20 9.8c0 5.7-8 10.7-8 10.7z"
+                />
+              </svg>
+              {t.footerSlogan}
+            </p>
+            <div className="footer-socials">
+              {socials.map((s) => (
+                <a key={s.name} href={s.href} target="_blank" rel="noreferrer" aria-label={s.name}>
+                  <SocialIcon name={s.name} />
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="footer-bottom">
-          <span className="footer-privacy">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6l7-3z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-              <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {t.footerPrivacy}
-          </span>
-          <span className="footer-copy">
-            © {fmtYear(locale)} - {siteName}. {t.footerRights}
-          </span>
+          <div className="footer-bottom">
+            <span className="security-badge">
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                <path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6l7-3z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {t.footerPrivacy}
+            </span>
+            <span className="footer-copy">
+              © {fmtYear(locale)} - {siteName}. {t.footerRights}
+            </span>
+          </div>
         </div>
       </div>
     </footer>
