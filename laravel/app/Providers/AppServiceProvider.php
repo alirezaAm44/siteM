@@ -6,6 +6,9 @@ use App\Contracts\Translator;
 use App\Services\Payments\HmacPaymentGateway;
 use App\Services\Payments\NullPaymentGateway;
 use App\Services\Translation\NullTranslator;
+use App\Services\Translation\AzureTranslator;
+use App\Services\Translation\GoogleTranslateTranslator;
+use App\Services\Translation\LibreTranslateTranslator;
 use App\Services\Translation\OpenAiCompatibleTranslator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -35,6 +38,23 @@ class AppServiceProvider extends ServiceProvider
                     (string) config('services.ai_translation.api_key', ''),
                     (string) config('services.ai_translation.base_url', 'https://api.openai.com/v1'),
                     (string) config('services.ai_translation.model', 'gpt-4o-mini'),
+                );
+            }
+            if ($driver === 'google') {
+                return new GoogleTranslateTranslator(
+                    (string) config('services.ai_translation.google_api_key', '')
+                );
+            }
+            if ($driver === 'azure') {
+                return new AzureTranslator(
+                    (string) config('services.ai_translation.azure_api_key', ''),
+                    (string) config('services.ai_translation.azure_region', '')
+                );
+            }
+            if ($driver === 'libretranslate') {
+                return new LibreTranslateTranslator(
+                    (string) config('services.ai_translation.libre_base_url', 'http://127.0.0.1:5000'),
+                    (string) config('services.ai_translation.libre_api_key', '')
                 );
             }
             return new NullTranslator();
