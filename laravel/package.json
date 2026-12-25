@@ -1,0 +1,6 @@
+{
+  "name": "miandar-khedmat-site",
+  "private": true,
+  "description": "No Node build required on hosting. Assets are plain CSS/JS in public/assets.",
+  "scripts": {}
+}

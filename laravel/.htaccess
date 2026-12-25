@@ -1,0 +1,3 @@
+# Deny direct web access to everything except the public/ directory.
+# On hosts where the document root points at public/, this file is inert.
+Require all denied
