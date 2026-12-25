@@ -1,0 +1,25 @@
+@extends('layouts.admin')
+@section('title', __('admin.slider'))
+@section('heading', __('admin.slider'))
+@section('content')
+    <div class="card">
+        <p><a class="btn btn-primary" href="{{ route('admin.slider.create') }}">{{ __('admin.add_new') }}</a></p>
+        <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>{{ __('admin.media') }}</th><th>Caption FA</th><th>{{ __('admin.sort_order') }}</th><th>{{ __('admin.status') }}</th><th>{{ __('admin.actions') }}</th></tr></thead>
+            <tbody>
+            @forelse($items as $item)
+                <tr>
+                    <td>{{ $item->media?->original_name }}</td><td>{{ $item->caption_fa }}</td><td>{{ $item->sort_order }}</td>
+                    <td><span class="badge {{ $item->is_active ? 'badge-green' : 'badge-gray' }}">{{ $item->is_active ? __('admin.active') : __('admin.disabled') }}</span></td>
+                    <td class="actions-cell">
+                        <a class="btn btn-small" href="{{ route('admin.slider.edit', $item) }}">{{ __('admin.edit') }}</a>
+                        <form method="POST" action="{{ route('admin.slider.destroy', $item) }}" data-confirm="{{ __('admin.confirm_delete') }}">@csrf @method('DELETE')<button class="btn btn-small btn-danger" type="submit">{{ __('admin.delete') }}</button></form>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="5">{{ __('admin.no_records') }}</td></tr>
+            @endforelse
+            </tbody>
+        </table></div>
+    </div>
+@endsection
