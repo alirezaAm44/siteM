@@ -1,9 +1,12 @@
 "use client";
 
 /**
- * Homepage hero slider (Phase 6): autoplays, pauses on hover/focus and
- * for prefers-reduced-motion; prev/next arrows + dots; slides link to
- * their news article. Images are the article's featured media.
+ * Homepage hero slider (UI refinement per approved reference):
+ * full-bleed media, dark gradient anchored at the inline-start side,
+ * right-aligned (RTL) headline block with a red rule and outlined pill
+ * button, round edge arrows only. Autoplay pauses on hover/focus and
+ * respects prefers-reduced-motion. Missing imagery degrades to the
+ * deep-green composition — never a broken-image glyph.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -23,6 +26,7 @@ export default function HeroSlider({
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const touchStartX = useRef<number | null>(null);
 
   const go = useCallback(
     (next: number) => setIndex(((next % items.length) + items.length) % items.length),
@@ -50,18 +54,35 @@ export default function HeroSlider({
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
+      onTouchStart={(e) => {
+        touchStartX.current = e.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        if (touchStartX.current === null) return;
+        const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+        touchStartX.current = null;
+        if (Math.abs(dx) < 40) return;
+        // Physical swipe: left = next slide, right = previous (both directions).
+        if (dx < 0) go(index + 1);
+        else go(index - 1);
+      }}
     >
       <div className="hero-slide" key={current.id}>
         {current.featuredMediaId ? (
-          <MediaImage mediaId={current.featuredMediaId} variant="hero" alt={current.title} className="hero-img" />
+          <MediaImage mediaId={current.featuredMediaId} variant="hero" alt="" className="hero-img" />
         ) : (
           <div className="hero-img hero-placeholder" aria-hidden="true" />
         )}
+        <div className="hero-shade" aria-hidden="true" />
         <div className="hero-overlay">
           <h2 className="hero-title">{current.title}</h2>
+          <span className="hero-red-rule" aria-hidden="true" />
           {current.summary ? <p className="hero-summary">{current.summary}</p> : null}
           <Link className="btn-outline-light" href={`/${locale}/news/${current.newsSlug}`}>
-            {viewAllLabel} ←
+            {viewAllLabel}
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="btn-chevron">
+              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </Link>
         </div>
       </div>
@@ -69,19 +90,6 @@ export default function HeroSlider({
         <>
           <button type="button" className="hero-arrow hero-prev" aria-label="‹" onClick={() => go(index - 1)}>‹</button>
           <button type="button" className="hero-arrow hero-next" aria-label="›" onClick={() => go(index + 1)}>›</button>
-          <div className="hero-dots" role="tablist" aria-label="slides">
-            {items.map((it, i) => (
-              <button
-                key={it.id}
-                type="button"
-                role="tab"
-                aria-selected={i === index}
-                aria-label={it.title}
-                className={i === index ? "dot dot-active" : "dot"}
-                onClick={() => go(i)}
-              />
-            ))}
-          </div>
         </>
       ) : null}
     </section>

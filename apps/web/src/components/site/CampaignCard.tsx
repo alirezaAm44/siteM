@@ -5,7 +5,13 @@ import { currencyLabel, fmtDate, fmtMinor, fmtNum } from "../../lib/format";
 import type { PublicCampaignSummary } from "../../lib/server-api";
 import MediaImage from "./MediaImage";
 
-/** Campaign card per mock: photo, status badge, progress, red CTA. */
+/**
+ * Campaign card per the approved reference: 4:3 photo, status badge at
+ * the inline-start top corner, bold title, location, green progress
+ * bar, «{pct}% تا پایان {date}» meta line with clock, full-width red
+ * details button. Heights stay equal within a rail (flex column with
+ * the button pinned by margin-top:auto).
+ */
 export default function CampaignCard({
   campaign,
   locale,
@@ -15,6 +21,12 @@ export default function CampaignCard({
 }) {
   const t = pubMessages(locale);
   const pct = Math.max(0, Math.min(100, campaign.progressPercent));
+  const progressText = campaign.endsAt
+    ? t.progressEndLine
+        .replace("{pct}", fmtNum(locale, pct))
+        .replace("{date}", fmtDate(locale, campaign.endsAt))
+    : t.percentCollected.replace("{pct}", fmtNum(locale, pct));
+
   return (
     <article className="campaign-card">
       <Link href={`/${locale}/campaigns/${campaign.slug}`} className="card-media-link">
@@ -52,16 +64,17 @@ export default function CampaignCard({
           <span className="progress-fill" style={{ width: `${pct}%` }} />
         </div>
         <p className="card-progress-text">
-          {t.percentCollected.replace("{pct}", fmtNum(locale, pct))}
-          {campaign.endsAt ? (
-            <>
-              {" · "}
-              {t.endsAt}: {fmtDate(locale, campaign.endsAt)}
-            </>
-          ) : null}
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" className="clock-icon">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          {progressText}
         </p>
         <Link href={`/${locale}/campaigns/${campaign.slug}`} className="btn-card">
           {t.viewDetails}
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="btn-chevron">
+            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </Link>
       </div>
     </article>

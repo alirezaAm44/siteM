@@ -14,6 +14,12 @@ campaign-scoped permissions and traceable financial management.
 > Phase-8 first-boot verification (see `docs/DEPLOYMENT.md` §9) — the sandbox
 > has no Docker, so it is documented, never claimed.
 > See [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/PHASE_8_REPORT.md`](docs/PHASE_8_REPORT.md).
+>
+> **UI refinement (2026-12-25):** the public homepage was rebuilt for fidelity
+> to the approved reference (stats strip removed, category rows with mint
+> intro panels, mobile hamburger + horizontal campaign carousels, exact
+> footer wave). See [`docs/UI_REFINEMENT_REPORT.md`](docs/UI_REFINEMENT_REPORT.md)
+> and the captures in `snapshot/`.
 
 ## Documentation index
 

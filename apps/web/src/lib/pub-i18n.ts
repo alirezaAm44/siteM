@@ -29,6 +29,9 @@ export interface PublicMessages {
   target: string;
   remaining: string;
   percentCollected: string; // "{pct}٪"
+  progressEndLine: string; // "{pct}٪ تا پایان {date}"
+  menuOpen: string;
+  menuClose: string;
   endsAt: string;
   latestReports: string;
   viewReport: string;
@@ -102,6 +105,9 @@ const fa: PublicMessages = {
   target: "هدف",
   remaining: "باقی‌مانده",
   percentCollected: "{pct}٪ جمع‌آوری شده",
+  progressEndLine: "{pct}٪ تا پایان {date}",
+  menuOpen: "باز کردن منو",
+  menuClose: "بستن منو",
   endsAt: "پایان پویش",
   latestReports: "گزارش‌های اخیر",
   viewReport: "مشاهده گزارش",
@@ -176,6 +182,9 @@ const ar: PublicMessages = {
   target: "الهدف",
   remaining: "المتبقي",
   percentCollected: "تم جمع {pct}٪",
+  progressEndLine: "{pct}٪ حتى {date}",
+  menuOpen: "فتح القائمة",
+  menuClose: "إغلاق القائمة",
   endsAt: "نهاية الحملة",
   latestReports: "أحدث التقارير",
   viewReport: "عرض التقرير",
@@ -250,6 +259,9 @@ const en: PublicMessages = {
   target: "Goal",
   remaining: "Remaining",
   percentCollected: "{pct}% collected",
+  progressEndLine: "{pct}% collected · ends {date}",
+  menuOpen: "Open menu",
+  menuClose: "Close menu",
   endsAt: "Campaign ends",
   latestReports: "Latest reports",
   viewReport: "View report",
