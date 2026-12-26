@@ -62,7 +62,8 @@ class AzureTranslator implements Translator
             );
         }
 
-        $translated = $response->json('0.translations.0.text');
+        $data = $response->json();
+        $translated = is_array($data) ? ($data[0]['translations'][0]['text'] ?? null) : null;
         if (!is_string($translated) || trim($translated) === '') {
             throw new TranslationProviderException('Translation provider returned an empty result.');
         }

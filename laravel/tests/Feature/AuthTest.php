@@ -152,7 +152,8 @@ class AuthTest extends TestCase
             'email' => 'admin@test.local',
             'password' => 'secret-password-123',
         ]);
-        $cookie = collect($response->headers->getSetCookie())->first();
+        $cookies = collect($response->headers->getCookies());
+        $cookie = $cookies->first(fn ($c) => $c->getName() === config('session.cookie')) ?? $cookies->first();
         $this->assertNotNull($cookie);
         $this->assertTrue($cookie->isHttpOnly());
     }

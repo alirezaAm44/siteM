@@ -57,7 +57,7 @@ class PublicCampaignController extends Controller
             ->where('slug', $slug)
             ->with(['translations', 'coverMedia', 'category', 'series'])
             ->withSum(['donations as donations_sum_amount_minor' => fn ($q) => $q->where('status', Donation::STATUS_SUCCESSFUL)], 'amount_minor')
-            ->withSum(['financial_adjustments as financial_adjustments_sum_amount_minor'], 'amount_minor')
+            ->withSum(['adjustments as financial_adjustments_sum_amount_minor'], 'amount_minor')
             ->withSum(['expenses as expenses_sum_amount_minor' => fn ($q) => $q->where('status', Expense::STATUS_APPROVED)], 'amount_minor')
             ->firstOrFail();
 

@@ -95,7 +95,7 @@ class ExportTest extends TestCase
         $xlsx->assertOk();
         $this->assertStringContainsString('spreadsheetml', $xlsx->headers->get('Content-Type') ?? '');
 
-        if (!class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+        if (!class_exists(\Dompdf\Dompdf::class)) {
             $this->markTestSkipped('DomPDF not installed.');
         }
         $pdf = $this->actingAs($user)->get('/admin/donations/export?format=pdf');

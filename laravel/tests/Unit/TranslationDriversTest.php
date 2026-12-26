@@ -35,7 +35,7 @@ class TranslationDriversTest extends TestCase
     {
         Http::fake([
             'api.cognitive.microsofttranslator.com/*' => Http::response([
-                [['translations' => [['text' => 'Welcome', 'to' => 'en']]]],
+                ['translations' => [['text' => 'Welcome', 'to' => 'en']]],
             ]),
         ]);
 

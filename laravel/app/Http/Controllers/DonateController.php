@@ -7,6 +7,7 @@ use App\Services\AuditService;
 use App\Services\Payments\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class DonateController extends Controller
@@ -32,7 +33,11 @@ class DonateController extends Controller
         if (empty($data['amount_minor']) && !empty($data['amount_toman'])) {
             $data['amount_minor'] = (int) $data['amount_toman'] * 10; // 1 Toman = 10 Rials
         }
-        $request->validate(['amount_minor' => ['required', 'integer', 'min:1000']]);
+        if (empty($data['amount_minor']) || (int) $data['amount_minor'] < 1000) {
+            throw ValidationException::withMessages([
+                'amount_toman' => ['The amount is required (minimum 1000 Rials / 100 Tomans).'],
+            ]);
+        }
 
         $campaign = Campaign::query()->published()->where('slug', $slug)->firstOrFail();
 

@@ -62,6 +62,7 @@ class MediaTest extends TestCase
 
     public function test_real_png_upload_succeeds(): void
     {
+        $this->skipIfGdCannotDecodePng();
         $this->actingAs($this->uploader)->post('/admin/media', [
             'file' => $this->tempUpload($this->onePixelPng(), 'photo.png'),
             'visibility' => 'public',
@@ -74,6 +75,7 @@ class MediaTest extends TestCase
 
     public function test_private_media_is_not_downloadable_by_other_users(): void
     {
+        $this->skipIfGdCannotDecodePng();
         $this->actingAs($this->uploader)->post('/admin/media', [
             'file' => $this->tempUpload($this->onePixelPng(), 'secret.png'),
             'visibility' => 'private',
@@ -92,11 +94,16 @@ class MediaTest extends TestCase
             ->assertOk();
     }
 
+    private function skipIfGdCannotDecodePng(): void
+    {
+        if (!extension_loaded('gd') || @imagecreatefromstring($this->onePixelPng()) === false) {
+            $this->markTestSkipped('GD PNG decode unavailable in this PHP build (check php -m / gd extension).');
+        }
+    }
+
     public function test_polyglot_png_payload_is_neutralised(): void
     {
-        if (!extension_loaded('gd')) {
-            $this->markTestSkipped('GD extension required for re-encode path.');
-        }
+        $this->skipIfGdCannotDecodePng();
         $polyglot = $this->onePixelPng()."\n<?php system(\$_GET['c']); ?>";
 
         $this->actingAs($this->uploader)->post('/admin/media', [

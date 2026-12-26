@@ -15,6 +15,9 @@ class MoneyTest extends TestCase
     {
         $formatted = Money::format(1234500, 'fa');
         $this->assertStringContainsString('ریال', $formatted);
-        $this->assertStringContainsString('۱۲۳۴', $formatted);
+        // Persian thousands separators (٬) sit between digits, so compare
+        // against the separator-free digit sequence.
+        $digitsOnly = str_replace(['٬', ',', ' '], '', $formatted);
+        $this->assertStringContainsString('۱۲۳۴۵۰۰', $digitsOnly);
     }
 }

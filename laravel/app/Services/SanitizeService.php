@@ -64,13 +64,21 @@ class SanitizeService
         libxml_use_internal_errors($previous);
 
         $body = $dom->getElementsByTagName('body')->item(0);
-        if ($body === null) {
-            return '';
-        }
-        $this->cleanChildren($body);
+
+        // LIBXML_HTML_NOIMPLIED keeps the fragment unwrapped: with no
+        // implied <body>, top-level nodes are direct children of the
+        // document. Treat the document itself as the root, but skip the
+        // encoding processing-instruction (and any doctype/comments).
+        $root = $body ?? $dom;
+        $this->cleanChildren($root);
 
         $out = '';
-        foreach ($body->childNodes as $child) {
+        foreach ($root->childNodes as $child) {
+            if ($child->nodeType === XML_PI_NODE
+                || $child->nodeType === XML_DOCUMENT_TYPE_NODE
+                || $child->nodeType === XML_COMMENT_NODE) {
+                continue;
+            }
             $out .= $dom->saveHTML($child);
         }
         return $out;

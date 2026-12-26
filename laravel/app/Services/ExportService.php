@@ -4,7 +4,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\Donation;
 use App\Models\Expense;
-use Barryvdh\DomPDF\Facade\Pdf as Dompdf;
+use Dompdf\Dompdf;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -129,7 +129,10 @@ class ExportService
                 .e($donation->status).'</td><td>'.e($donation->created_at?->toDateString() ?? '').'</td></tr>';
         }
         $html .= '</table>';
-        $pdf = Dompdf::loadHTML($html)->setPaper('a4', 'landscape');
+        $pdf = new Dompdf();
+        $pdf->loadHtml($html);
+        $pdf->setPaper('a4', 'landscape');
+        $pdf->render();
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="donations.pdf"',

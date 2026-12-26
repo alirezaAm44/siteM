@@ -76,6 +76,11 @@ class MediaService
 
         $width = $isImage ? (int) $imageInfo[0] : null;
         $height = $isImage ? (int) $imageInfo[1] : null;
+        if ($isImage && $width !== null && $height !== null && $width * $height > 25_000_000) {
+            throw ValidationException::withMessages([
+                'file' => ['Image dimensions are too large.'],
+            ]);
+        }
         $storedBytes = $bytes;
 
         if ($isImage && extension_loaded('gd')) {
@@ -132,22 +137,34 @@ class MediaService
      */
     private function reEncodeImage(string $bytes, string $mime): string
     {
-        $image = @imagecreatefromstring($bytes);
+        try {
+            $image = @imagecreatefromstring($bytes);
+        } catch (\Throwable) {
+            $image = false;
+        }
         if ($image === false) {
             throw ValidationException::withMessages([
                 'file' => ['The image file is corrupt and cannot be processed.'],
             ]);
         }
+        $ok = false;
+        $encoded = false;
         ob_start();
-        $ok = match ($mime) {
-            'image/jpeg' => imagejpeg($image, null, 90),
-            'image/png' => imagepng($image),
-            'image/webp' => imagewebp($image, null, 90),
-            'image/gif' => imagegif($image),
-            default => false,
-        };
-        $encoded = ob_get_clean();
-        imagedestroy($image);
+        try {
+            $ok = match ($mime) {
+                'image/jpeg' => imagejpeg($image, null, 90),
+                'image/png' => imagepng($image),
+                'image/webp' => imagewebp($image, null, 90),
+                'image/gif' => imagegif($image),
+                default => false,
+            };
+        } catch (\Throwable) {
+            $ok = false;
+        } finally {
+            // Always close the buffer we opened (no leaked output buffers).
+            $encoded = ob_get_clean();
+            imagedestroy($image);
+        }
         if (!$ok || $encoded === false || $encoded === '') {
             throw ValidationException::withMessages([
                 'file' => ['The image file could not be processed safely.'],

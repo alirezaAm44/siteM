@@ -2,6 +2,7 @@
 namespace Tests\Unit;
 
 use App\Models\Campaign;
+use App\Models\CampaignSeries;
 use App\Models\PermissionGrant;
 use App\Models\User;
 use App\Services\PermissionService;
@@ -50,12 +51,16 @@ class PermissionServiceTest extends TestCase
     public function test_series_grant_covers_child_campaign(): void
     {
         $user = User::factory()->create();
+        $series = CampaignSeries::create([
+            'slug' => 'winter-series',
+            'name_fa' => 'سری آزمایشی',
+        ]);
         $campaign = Campaign::create([
-            'series_id' => 77,
+            'series_id' => $series->id,
             'slug' => 'scoped-one',
             'status' => 'draft',
         ]);
-        $this->grant($user, 'campaigns', 'update', 'series', 77);
+        $this->grant($user, 'campaigns', 'update', 'series', $series->id);
         $this->assertTrue($this->service->allowsForCampaign($user, 'campaigns', 'update', $campaign));
         $this->assertFalse($this->service->allowsForCampaign($user, 'campaigns', 'publish', $campaign));
         $this->assertSame([$campaign->id], $this->service->scopedCampaignIds($user, 'campaigns', 'update'));
