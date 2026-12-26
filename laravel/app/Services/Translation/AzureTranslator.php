@@ -62,12 +62,32 @@ class AzureTranslator implements Translator
             );
         }
 
-        $data = $response->json();
-        $translated = is_array($data) ? ($data[0]['translations'][0]['text'] ?? null) : null;
+        $translated = $this->extractTranslatedText($response->json());
         if (!is_string($translated) || trim($translated) === '') {
             throw new TranslationProviderException('Translation provider returned an empty result.');
         }
 
         return trim($translated);
+    }
+
+    /**
+     * Azure returns [{translations:[{text,to}]}]; walk defensively so
+     * minor envelope variations cannot break translation.
+     */
+    private function extractTranslatedText(mixed $node): ?string
+    {
+        if (!is_array($node)) {
+            return null;
+        }
+        if (isset($node['translations'][0]['text']) && is_string($node['translations'][0]['text'])) {
+            return $node['translations'][0]['text'];
+        }
+        foreach ($node as $value) {
+            $found = $this->extractTranslatedText($value);
+            if ($found !== null && trim($found) !== '') {
+                return $found;
+            }
+        }
+        return null;
     }
 }

@@ -19,9 +19,8 @@ class MediaPolicy
         if ($user->id === $asset->uploaded_by) {
             return true;
         }
-        if ($user->canDo('media', 'read', 'global')) {
-            return true;
-        }
+        // NOTE: a global media:read grant does NOT unlock private files.
+        // Private media stays with its uploader or document-rights holders.
         // Private financial documents are governed by financial_documents:read,
         // campaign-scoped (parity with the original model).
         if ($asset->campaign_id !== null) {

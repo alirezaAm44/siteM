@@ -58,6 +58,13 @@ class MediaService
             ]);
         }
 
+        // Strip any bytes appended after the PNG IEND chunk (polyglot
+        // payloads) before detection/GD decoding, so strict libpng
+        // builds cannot reject or mis-handle trailing garbage.
+        if (str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
+            $bytes = $this->truncatePngAfterIend($bytes);
+        }
+
         $finfoMime = function_exists('mime_content_type') ? mime_content_type($path) : $file->getMimeType();
 
         $isPdf = $finfoMime === 'application/pdf' && str_starts_with(substr($bytes, 0, 1024), '%PDF-');
@@ -135,6 +142,29 @@ class MediaService
      * metadata. Throws ValidationException when decoding fails (audit F-01:
      * polyglot/corrupt images are rejected cleanly, never a 500).
      */
+    /**
+     * Return the PNG stream up to and including the IEND chunk, dropping
+     * any trailing bytes (e.g. an appended PHP polyglot payload).
+     */
+    private function truncatePngAfterIend(string $bytes): string
+    {
+        $offset = 8; // PNG signature
+        $length = strlen($bytes);
+        while ($offset + 12 <= $length) {
+            $chunkLength = unpack('N', substr($bytes, $offset, 4))[1];
+            $type = substr($bytes, $offset + 4, 4);
+            $end = $offset + 12 + $chunkLength; // length + type + data + CRC
+            if ($end > $length) {
+                break;
+            }
+            if ($type === 'IEND') {
+                return substr($bytes, 0, $end);
+            }
+            $offset = $end;
+        }
+        return $bytes;
+    }
+
     private function reEncodeImage(string $bytes, string $mime): string
     {
         try {
